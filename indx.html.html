@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SICI-UPC | Simulador Inteligente de Costeo Holístico Industrial (Universal)</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface-alt: #f8fafc;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --text-light: #64748b;
+    --upc-red: #d91a2a;
+    --upc-red-dark: #b01220;
+    --navy: #0f172a;
+    --navy-soft: #1e293b;
+    --blue: #2563eb;
+    --blue-bg: #eff6ff;
+    --emerald: #059669;
+    --emerald-bg: #ecfdf5;
+    --amber: #d97706;
+    --amber-bg: #fffbeb;
+    --rose: #e11d48;
+    --rose-bg: #fff1f2;
+    --purple: #7c3aed;
+    --purple-bg: #f5f3ff;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(15,23,42,.06), 0 4px 14px rgba(15,23,42,.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    font-size: 13.5px;
+  }
+
+  /* Topbar */
+  .topbar {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-soft) 100%);
+    color: #fff;
+    padding: 14px 22px;
+    border-bottom: 3px solid var(--upc-red);
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    box-shadow: 0 4px 16px rgba(15,23,42,.18);
+  }
+  .topbar-inner {
+    max-width: 1480px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-logo {
+    background: var(--upc-red);
+    color: #fff;
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: .5px;
+    padding: 8px 11px;
+    border-radius: 9px;
+    box-shadow: 0 2px 8px rgba(217,26,42,.4);
+  }
+  .brand-title h1 { font-size: 16.5px; font-weight: 700; letter-spacing: -.2px; }
+  .brand-title p { font-size: 11.5px; color: #cbd5e1; }
+  .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18);
+  }
+  .status-pill.ok { background: rgba(16,185,129,.18); border-color: rgba(16,185,129,.45); color: #a7f3d0; }
+  .status-pill.warn { background: rgba(245,158,11,.22); border-color: rgba(245,158,11,.5); color: #fde68a; }
+  .status-pill.err { background: rgba(244,63,94,.22); border-color: rgba(244,63,94,.5); color: #fecdd3; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 7px 13px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600;
+    border: 1px solid transparent; cursor: pointer; transition: all .15s ease; white-space: nowrap;
+  }
+  .btn-primary { background: var(--upc-red); color: #fff; }
+  .btn-primary:hover { background: var(--upc-red-dark); }
+  .btn-secondary { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.22); }
+  .btn-secondary:hover { background: rgba(255,255,255,.22); }
+  .btn-outline { background: #fff; color: var(--text); border-color: var(--border-strong); }
+  .btn-outline:hover { background: var(--surface-alt); border-color: var(--text-light); }
+  .btn-blue { background: var(--blue); color: #fff; }
+  .btn-blue:hover { background: #1d4ed8; }
+  .btn-emerald { background: var(--emerald); color: #fff; }
+  .btn-emerald:hover { background: #047857; }
+  .btn-sm { padding: 4px 9px; font-size: 11.5px; }
+  .btn-icon { padding: 4px 7px; font-size: 12px; background: var(--surface-alt); border: 1px solid var(--border); color: var(--text-muted); }
+  .btn-icon:hover { background: #e2e8f0; color: var(--text); }
+  .btn-danger-ghost { background: transparent; color: var(--rose); border-color: transparent; padding: 4px 8px; }
+  .btn-danger-ghost:hover { background: var(--rose-bg); }
+
+  .container { max-width: 1480px; margin: 0 auto; padding: 18px 22px 60px; }
+
+  /* 6-Step Navigation */
+  .module-nav {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 9px;
+    margin-bottom: 18px;
+  }
+  .mod-tab {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 11px 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: all .16s ease;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    position: relative;
+  }
+  .mod-tab:hover { border-color: var(--blue); transform: translateY(-1px); }
+  .mod-tab.active {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+    box-shadow: 0 6px 18px rgba(15,23,42,.18);
+  }
+  .mod-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .mod-num { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--upc-red); }
+  .mod-tab.active .mod-num { color: #fca5a5; }
+  .mod-name { font-size: 12.5px; font-weight: 700; line-height: 1.2; }
+  .mod-sub { font-size: 11px; color: var(--text-light); }
+  .mod-tab.active .mod-sub { color: #cbd5e1; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .dot-ok { background: var(--emerald); }
+  .dot-warn { background: var(--amber); }
+  .dot-err { background: var(--rose); }
+
+  .module-panel { display: none; animation: fadeIn .18s ease; }
+  .module-panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Cards & Layouts */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow);
+  }
+  .card-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .card-title { font-size: 15.5px; font-weight: 700; color: var(--text); }
+  .card-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--blue);
+    border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .kpi-card.red { border-left-color: var(--upc-red); }
+  .kpi-card.green { border-left-color: var(--emerald); }
+  .kpi-card.amber { border-left-color: var(--amber); }
+  .kpi-card.purple { border-left-color: var(--purple); }
+  .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: var(--text-light); }
+  .kpi-value { font-size: 20px; font-weight: 800; margin: 4px 0 2px; color: var(--text); }
+  .kpi-foot { font-size: 11.5px; color: var(--text-muted); }
+
+  /* Welcome / Mode Banner */
+  .welcome-banner {
+    background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+    border: 1px solid #bfdbfe;
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  /* Validation Gate Box */
+  .gate-box {
+    background: var(--rose-bg);
+    border: 1px solid #fecdd3;
+    border-left: 5px solid var(--rose);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+  .gate-box h3 { color: #9f1239; font-size: 15px; margin-bottom: 8px; }
+  .gate-box ul { padding-left: 20px; color: #881337; font-size: 13px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+
+  .alert {
+    padding: 11px 14px; border-radius: var(--radius-sm); font-size: 12.5px; margin-bottom: 14px; border: 1px solid;
+  }
+  .alert-info { background: var(--blue-bg); border-color: #bfdbfe; color: #1e40af; }
+  .alert-ok { background: var(--emerald-bg); border-color: #a7f3d0; color: #065f46; }
+  .alert-warn { background: var(--amber-bg); border-color: #fde68a; color: #92400e; }
+  .alert-err { background: var(--rose-bg); border-color: #fecdd3; color: #9f1239; }
+
+  /* Subtabs */
+  .subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .subtab {
+    padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border-strong);
+    background: #fff; font-size: 12px; font-weight: 600; color: var(--text-muted); cursor: pointer;
+  }
+  .subtab:hover { border-color: var(--blue); color: var(--blue); }
+  .subtab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: #fff; }
+  th {
+    background: #f1f5f9; color: var(--navy); font-weight: 700; text-align: left;
+    padding: 9px 10px; border-bottom: 2px solid var(--border-strong); white-space: nowrap; font-size: 11.5px;
+  }
+  td { padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:hover td { background: #f8fafc; }
+  tr.total-row td { background: #f1f5f9; font-weight: 700; border-top: 2px solid var(--border-strong); color: var(--navy); }
+  tr.highlight-row td { background: var(--emerald-bg); font-weight: 700; color: #065f46; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .center { text-align: center; }
+
+  /* Inputs */
+  input[type="number"], input[type="text"], select {
+    padding: 5px 8px; border: 1px solid var(--border-strong); border-radius: 6px;
+    font-size: 12.5px; font-family: inherit; color: var(--text); background: #fff;
+  }
+  input[type="number"] { width: 82px; text-align: right; font-variant-numeric: tabular-nums; }
+  input[type="number"].w-sm { width: 64px; }
+  input[type="number"].w-md { width: 98px; }
+  input[type="text"] { width: 100%; min-width: 120px; }
+  input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .3px; }
+  .form-inline {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;
+    background: var(--surface-alt); padding: 12px 14px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); margin-top: 12px;
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .badge-ok { background: var(--emerald-bg); color: var(--emerald); border: 1px solid #a7f3d0; }
+  .badge-err { background: var(--rose-bg); color: var(--rose); border: 1px solid #fecdd3; }
+  .badge-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid #bfdbfe; }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid #fde68a; }
+  .badge-purple { background: var(--purple-bg); color: var(--purple); border: 1px solid #ddd6fe; }
+
+  /* Pipeline Flow */
+  .pipeline { display: flex; flex-wrap: wrap; align-items: stretch; gap: 9px; margin: 14px 0 18px; }
+  .pipe-step {
+    flex: 1; min-width: 165px; background: var(--surface-alt); border: 1px solid var(--border-strong);
+    border-top: 4px solid var(--blue); border-radius: var(--radius-sm); padding: 11px;
+  }
+  .pipe-step.final { border-top-color: var(--emerald); background: var(--emerald-bg); }
+  .pipe-step.bypass { opacity: .6; border-style: dashed; border-top-color: var(--text-light); }
+  .pipe-title { font-size: 11.5px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
+  .pipe-line { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-bottom: 2px; }
+  .pipe-total {
+    margin-top: 7px; padding-top: 6px; border-top: 1px dashed var(--border-strong);
+    display: flex; justify-content: space-between; font-weight: 800; font-size: 12px; color: var(--navy);
+  }
+  .pipe-arrow { display: flex; align-items: center; font-size: 17px; font-weight: 800; color: var(--text-light); }
+
+  /* Sliders */
+  .slider-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 13px; }
+  .slider-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 700; font-size: 12.5px; }
+  input[type="range"] { width: 100%; accent-color: var(--upc-red); cursor: pointer; }
+
+  /* Step Footer Nav */
+  .step-footer {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border);
+  }
+
+  .footer {
+    max-width: 1480px; margin: 18px auto 0; padding: 14px 22px 28px;
+    border-top: 1px solid var(--border); color: var(--text-light); font-size: 11.5px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+  }
+
+  @media (max-width: 1100px) {
+    .module-nav { grid-template-columns: repeat(3, 1fr); }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .module-nav { grid-template-columns: 1fr 1fr; }
+    .pipe-arrow { display: none; }
+  }
+  @media print {
+    .topbar-actions .btn, .module-nav, .form-inline, .step-footer, .btn, .welcome-banner { display: none !important; }
+    .module-panel { display: block !important; page-break-after: always; }
+    body { background: #fff; }
+    .card { box-shadow: none; border: 1px solid #ccc; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-logo">SICI-UPC</div>
+      <div class="brand-title">
+        <h1 id="hdr-title">Simulador Inteligente de Costeo Holístico Industrial</h1>
+        <p id="hdr-sub">Plataforma Universal Multi-Empresa · Costeo de Operaciones (1AIN0444) · UPC</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div id="pill-state" class="status-pill warn">Configuración pendiente</div>
+      <div id="pill-aux" class="status-pill">Auxiliares: —</div>
+      <div id="pill-abs" class="status-pill">Absorción: —</div>
+      <button class="btn btn-secondary" onclick="startBlankCompany()">+ Nueva Empresa</button>
+      <button class="btn btn-emerald" onclick="loadDulceBocado()">📂 Cargar Dulce Bocado</button>
+      <button class="btn btn-secondary" onclick="exportJSON()">⬇ JSON</button>
+      <button class="btn btn-secondary" onclick="document.getElementById('file-import').click()">⬆ JSON</button>
+      <input type="file" id="file-import" accept=".json" style="display:none" onchange="importJSON(event)" />
+      <button class="btn btn-primary" onclick="window.print()">🖨️ PDF</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- 6-Step Navigation -->
+  <nav class="module-nav" aria-label="Flujo SICI-UPC">
+    <button class="mod-tab active" data-mod="m0" onclick="switchModule('m0')">
+      <div class="mod-head"><span class="mod-num">Paso 0</span><span id="dot-m0" class="dot dot-warn"></span></div>
+      <span class="mod-name">Configuración Base</span>
+      <span class="mod-sub">Empresa, Procesos y Productos</span>
+    </button>
+    <button class="mod-tab" data-mod="m1" onclick="switchModule('m1')">
+      <div class="mod-head"><span class="mod-num">Módulo 1</span><span id="dot-m1" class="dot dot-warn"></span></div>
+      <span class="mod-name">Datos & Dist. Primaria</span>
+      <span class="mod-sub">MPD sin IGV, MOD y CIF</span>
+    </button>
+    <button class="mod-tab" data-mod="m2" onclick="switchModule('m2')">
+      <div class="mod-head"><span class="mod-num">Módulo 2</span><span id="dot-m2" class="dot dot-warn"></span></div>
+      <span class="mod-name">Distribución Secundaria</span>
+      <span class="mod-sub">Método Directo y Saldo Cero</span>
+    </button>
+    <button class="mod-tab" data-mod="m3" onclick="switchModule('m3')">
+      <div class="mod-head"><span class="mod-num">Módulo 3</span><span id="dot-m3" class="dot dot-warn"></span></div>
+      <span class="mod-name">Tiempos & Tasas HH/HM</span>
+      <span class="mod-sub">Eficiencia y Tasa Horaria</span>
+    </button>
+    <button class="mod-tab" data-mod="m4" onclick="switchModule('m4')">
+      <div class="mod-head"><span class="mod-num">Módulo 4</span><span id="dot-m4" class="dot dot-warn"></span></div>
+      <span class="mod-name">Costeo Holístico & OP</span>
+      <span class="mod-sub">Procesos y Órdenes PT</span>
+    </button>
+    <button class="mod-tab" data-mod="m5" onclick="switchModule('m5')">
+      <div class="mod-head"><span class="mod-num">Módulo 5</span><span id="dot-m5" class="dot dot-warn"></span></div>
+      <span class="mod-name">Análisis Crítico & What-If</span>
+      <span class="mod-sub">Gráficos y Mejoras (Pitch)</span>
+    </button>
+  </nav>
+
+  <!-- ==================== PASO 0: CONFIGURACIÓN BASE ==================== -->
+  <section id="m0" class="module-panel active">
+    <div class="welcome-banner">
+      <div>
+        <div style="font-weight:800;font-size:14.5px;color:var(--navy);">Configura cualquier empresa industrial o de servicios desde cero</div>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">Ingresa los datos esenciales en este paso. El sistema validará tu estructura y generará automáticamente las matrices de los Módulos 1 al 5.</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-emerald" onclick="loadDulceBocado()">📂 Cargar Caso de Estudio: Dulce Bocado</button>
+        <button class="btn btn-outline" onclick="startBlankCompany()">🧹 Limpiar / Empezar en Blanco</button>
+      </div>
+    </div>
+
+    <div id="m0-validation-banner"></div>
+
+    <!-- 0.1 Identidad y Reglas de Cálculo -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">0.1 Datos Generales y Parámetros del Modelo</div>
+          <div class="card-subtitle">Define la moneda, impuesto (IGV), unidad de tiempos estándar y modalidad de Mano de Obra Directa (MOD).</div>
+        </div>
+      </div>
+      <div class="grid-4">
+        <div class="field">
+          <label>Nombre de la Empresa *</label>
+          <input type="text" id="cfg-name" placeholder="Ej. Textiles Andinos S.A.C." oninput="updateCompanyMeta()" />
+        </div>
+        <div class="field">
+          <label>Rubro / Sector</label>
+          <input type="text" id="cfg-sector" placeholder="Ej. Manufactura / Alimentos / Servicios" oninput="updateCompanyMeta()" />
+        </div>
+        <div class="field">
+          <label>Símbolo Moneda *</label>
+          <input type="text" id="cfg-curr" style="min-width:60px" placeholder="S/" oninput="updateCompanyMeta()" />
+        </div>
+        <div class="field">
+          <label>Tasa IGV / IVA (%)</label>
+          <input type="number" id="cfg-igv" class="w-md" min="0" max="50" step="0.5" onchange="updateCompanyMeta()" />
+        </div>
+        <div class="field">
+          <label>Unidad de Ingreso de Tiempos (TE)</label>
+          <select id="cfg-timeunit" onchange="updateCompanyMeta()">
+            <option value="min">Minutos (convierte tasas a Horas automáticamente)</option>
+            <option value="hr">Horas (ingreso directo en horas)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Modalidad de Tasa MOD</label>
+          <select id="cfg-modmode" onchange="updateCompanyMeta()">
+            <option value="global">Tasa Global Única de Planta</option>
+            <option value="per_process">Tasa Diferenciada por Proceso Productivo</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Equipo / Grupo (Opcional)</label>
+          <input type="text" id="cfg-team" placeholder="Ej. Grupo N° 8 - Ingeniería Industrial" oninput="updateCompanyMeta()" />
+        </div>
+        <div class="field">
+          <label>Autoguardado Local</label>
+          <div class="badge badge-ok" style="height:31px;justify-content:center;">Activo en navegador ✓</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 0.2 Procesos Auxiliares y Productivos -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">0.2 Procesos de Apoyo / Auxiliares (Opcional)</div>
+            <div class="card-subtitle">Áreas que dan soporte y transfieren sus CIF en la Distribución Secundaria (Método Directo).</div>
+          </div>
+          <span id="cnt-aux" class="badge badge-amber">0 procesos</span>
+        </div>
+        <div class="table-wrap"><table id="tbl-cfg-aux"></table></div>
+        <div class="form-inline">
+          <div class="field" style="flex:1"><label>Nombre Proceso Auxiliar</label><input type="text" id="add-aux-name" placeholder="Ej. Mantenimiento" /></div>
+          <div class="field" style="flex:1"><label>Cost Driver (2do Nivel)</label><input type="text" id="add-aux-driver" placeholder="Ej. Área (m²) o Horas Mant." /></div>
+          <button class="btn btn-blue" onclick="addAuxProcess()">+ Agregar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">0.3 Procesos Productivos / Operativos (En Orden Secuencial) *</div>
+            <div class="card-subtitle">Mínimo 1 proceso. El orden define el flujo secuencial de costos del Módulo 4.</div>
+          </div>
+          <span id="cnt-prodproc" class="badge badge-blue">0 procesos</span>
+        </div>
+        <div class="table-wrap"><table id="tbl-cfg-prodproc"></table></div>
+        <div class="form-inline">
+          <div class="field" style="flex:1"><label>Nombre Proceso Productivo</label><input type="text" id="add-pp-name" placeholder="Ej. Corte / Mezclado / Ensamble" /></div>
+          <div class="field"><label>Base Tasa</label>
+            <select id="add-pp-basis"><option value="HH">HH (Horas-Hombre)</option><option value="HM">HM (Horas-Máquina)</option></select>
+          </div>
+          <div class="field"><label>Efic. (%)</label><input type="number" id="add-pp-eff" class="w-sm" value="100" min="10" max="150" /></div>
+          <button class="btn btn-blue" onclick="addProdProcess()">+ Agregar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 0.4 Productos / Servicios -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">0.4 Productos o Servicios Patrón y Unidades de Costeo *</div>
+          <div class="card-subtitle">Mínimo 1 producto. Define la unidad de costeo (ej. Molde, Lote, Unidad), cuántas unidades de venta rinde y su proyección mensual.</div>
+        </div>
+        <span id="cnt-products" class="badge badge-purple">0 productos</span>
+      </div>
+      <div class="table-wrap"><table id="tbl-cfg-products"></table></div>
+      <div class="form-inline">
+        <div class="field" style="flex:1.2"><label>Nombre Producto / Servicio</label><input type="text" id="add-pr-name" placeholder="Ej. Polo Pima / Keke / Consulta" /></div>
+        <div class="field" style="flex:1"><label>Unidad de Costeo</label><input type="text" id="add-pr-unit" placeholder="Ej. Molde / Lote / Und" /></div>
+        <div class="field"><label>Unid. Venta / Costeo</label><input type="number" id="add-pr-yield" class="w-sm" value="1" min="1" step="1" /></div>
+        <div class="field"><label>Etiqueta Venta</label><input type="text" id="add-pr-yieldlabel" style="min-width:85px;width:95px" value="Unidad" /></div>
+        <div class="field"><label>Volumen Mensual *</label><input type="number" id="add-pr-vol" class="w-md" value="100" min="0.01" step="1" /></div>
+        <button class="btn btn-blue" onclick="addProduct()">+ Agregar Producto</button>
+      </div>
+    </div>
+
+    <div class="step-footer">
+      <div style="font-size:12px;color:var(--text-muted);">Paso 0 de 5 · Verifica que todos los campos obligatorios (*) estén completos.</div>
+      <button class="btn btn-primary" onclick="switchModule('m1')">Continuar al Módulo 1 →</button>
+    </div>
+  </section>
+
+  <!-- ==================== MÓDULO 1 ==================== -->
+  <section id="m1" class="module-panel">
+    <div id="gate-m1"></div>
+    <div id="content-m1">
+      <div class="subtabs">
+        <button class="subtab active" data-sub="m1-mpd" onclick="switchSubtab('m1-mpd')">1.1 Materiales Directos (sin IGV)</button>
+        <button class="subtab" data-sub="m1-mod" onclick="switchSubtab('m1-mod')">1.2 Tiempos Estándar y MOD</button>
+        <button class="subtab" data-sub="m1-cif" onclick="switchSubtab('m1-cif')">1.3 CIF Iniciales y Distribución Primaria</button>
+      </div>
+
+      <!-- 1.1 MPD -->
+      <div id="m1-mpd" class="subpanel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">1.1 Registro de Materiales Directos (MPD) por Producto y Proceso</div>
+              <div class="card-subtitle">Ingresa cantidad por unidad de costeo y precio unitario. Marca "¿Con IGV?" para descontar el impuesto automáticamente.</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <label style="font-size:12px;font-weight:700;color:var(--text-muted);">Filtrar:</label>
+              <select id="filter-mpd-prod" onchange="renderMPD()"></select>
+            </div>
+          </div>
+          <div class="table-wrap"><table id="tbl-mpd"></table></div>
+          <div class="form-inline">
+            <div class="field"><label>Producto</label><select id="new-mpd-prod"></select></div>
+            <div class="field"><label>Proceso</label><select id="new-mpd-proc"></select></div>
+            <div class="field" style="flex:1"><label>Material</label><input type="text" id="new-mpd-name" placeholder="Ej. Tela / Harina / Empaque" /></div>
+            <div class="field"><label>Und. Consumo</label><input type="text" id="new-mpd-unit" style="min-width:65px;width:72px" placeholder="kg" /></div>
+            <div class="field"><label>Cant/Unid.Costeo</label><input type="number" step="0.001" min="0" id="new-mpd-qty" value="1" /></div>
+            <div class="field"><label>Precio Unit.</label><input type="number" step="0.01" min="0" id="new-mpd-price" value="10.00" /></div>
+            <div class="field"><label>¿Con IGV?</label><input type="checkbox" id="new-mpd-igv" style="width:18px;height:18px;margin-top:6px" /></div>
+            <button class="btn btn-blue" onclick="addMaterial()">+ Agregar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1.2 MOD -->
+      <div id="m1-mod" class="subpanel" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">1.2 Tasa Laboral MOD y Tiempos Estándar (TE) por Producto y Proceso</div>
+              <div class="card-subtitle" id="sub-mod-info">Configura la remuneración y los tiempos estándar unitarios.</div>
+            </div>
+            <span id="badge-mod-mode" class="badge badge-blue">Modo Global</span>
+          </div>
+          <div id="mod-params-container" style="margin-bottom:16px;"></div>
+          <div class="table-wrap"><table id="tbl-mod-matrix"></table></div>
+        </div>
+      </div>
+
+      <!-- 1.3 CIF Primaria -->
+      <div id="m1-cif" class="subpanel" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">1.3 Carga de CIF Iniciales y Distribución Primaria (Primer Nivel)</div>
+              <div class="card-subtitle">Cada fila de CIF debe distribuirse exactamente al <strong>100%</strong> entre procesos auxiliares y/o productivos.</div>
+            </div>
+            <span id="badge-prim-valid" class="badge badge-ok">Validación 100%</span>
+          </div>
+          <div class="table-wrap"><table id="tbl-cif-primary"></table></div>
+          <div class="form-inline">
+            <div class="field" style="flex:1"><label>Concepto CIF</label><input type="text" id="new-cif-name" placeholder="Ej. Alquiler / Energía / MOI" /></div>
+            <div class="field"><label>Monto Mensual</label><input type="number" step="0.01" min="0" id="new-cif-amt" value="500" /></div>
+            <div class="field"><label>¿Con IGV?</label><input type="checkbox" id="new-cif-igv" checked style="width:18px;height:18px;margin-top:6px" /></div>
+            <div class="field"><label>Asignar 100% a</label><select id="new-cif-dest"></select></div>
+            <button class="btn btn-blue" onclick="addCIFItem()">+ Agregar CIF</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-footer">
+        <button class="btn btn-outline" onclick="switchModule('m0')">← Paso 0: Configuración</button>
+        <button class="btn btn-primary" onclick="switchModule('m2')">Continuar al Módulo 2 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MÓDULO 2 ==================== -->
+  <section id="m2" class="module-panel">
+    <div id="gate-m2"></div>
+    <div id="content-m2">
+      <div id="alert-m2-valid" class="alert alert-ok"></div>
+      <div class="card" id="card-drivers">
+        <div class="card-header">
+          <div>
+            <div class="card-title">2.1 Cost Drivers de Segundo Nivel (Método Directo)</div>
+            <div class="card-subtitle">Ingresa el valor del Cost Driver en cada proceso productivo. Cada fila auxiliar debe sumar mayor a cero.</div>
+          </div>
+        </div>
+        <div class="table-wrap"><table id="tbl-drivers"></table></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">2.2 Matriz de Distribución Secundaria y Validación Cruzada (Saldo Cero)</div>
+            <div class="card-subtitle">Transferencia de los costos acumulados de procesos auxiliares exclusivamente hacia procesos productivos.</div>
+          </div>
+        </div>
+        <div class="table-wrap"><table id="tbl-secondary"></table></div>
+      </div>
+
+      <div class="step-footer">
+        <button class="btn btn-outline" onclick="switchModule('m1')">← Módulo 1: Datos</button>
+        <button class="btn btn-primary" onclick="switchModule('m3')">Continuar al Módulo 3 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MÓDULO 3 ==================== -->
+  <section id="m3" class="module-panel">
+    <div id="gate-m3"></div>
+    <div id="content-m3">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">3.1 Eficiencia Operativa y Cálculo de Tiempos Reales Totales</div>
+            <div class="card-subtitle">Fórmula: <strong>Tiempo Real (TR) = Tiempo Estándar (TE) ÷ Eficiencia</strong>. Modifica la eficiencia por proceso en vivo.</div>
+          </div>
+        </div>
+        <div class="table-wrap"><table id="tbl-real-times"></table></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">3.2 Determinación Automática de Tasas Horarias (HH / HM)</div>
+            <div class="card-subtitle">Selecciona la base de asignación (Horas-Hombre o Horas-Máquina) según la evidencia operativa de cada proceso.</div>
+          </div>
+        </div>
+        <div class="table-wrap"><table id="tbl-rates"></table></div>
+      </div>
+
+      <div class="step-footer">
+        <button class="btn btn-outline" onclick="switchModule('m2')">← Módulo 2: Dist. Secundaria</button>
+        <button class="btn btn-primary" onclick="switchModule('m4')">Continuar al Módulo 4 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MÓDULO 4 ==================== -->
+  <section id="m4" class="module-panel">
+    <div id="gate-m4"></div>
+    <div id="content-m4">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">4.1 Costeo Holístico Secuencial por Procesos</div>
+            <div class="card-subtitle">Flujo físico y financiero acumulado desde el primer proceso hasta el Almacén de Productos Terminados.</div>
+          </div>
+          <div id="prod-selector-m4" class="subtabs" style="margin:0;"></div>
+        </div>
+        <div id="pipeline-m4" class="pipeline"></div>
+        <div class="table-wrap"><table id="tbl-process-costing"></table></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">4.2 Valorización de Órdenes de Producción (Almacén PT)</div>
+            <div class="card-subtitle">Crea y cotiza órdenes de producción específicas para clientes o lotes a pedido.</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <label style="font-size:12px;font-weight:700;color:var(--text-muted);">Margen Utilidad (%):</label>
+            <input type="number" id="inp-margin" class="w-sm" value="40" min="0" max="300" step="5" onchange="renderAll()" />
+          </div>
+        </div>
+        <div class="table-wrap"><table id="tbl-orders"></table></div>
+        <div class="form-inline">
+          <div class="field"><label>Código OP</label><input type="text" id="new-op-code" style="min-width:90px;width:95px" value="OP-001" /></div>
+          <div class="field"><label>Producto</label><select id="new-op-prod"></select></div>
+          <div class="field"><label>Cant. (Unid. Costeo)</label><input type="number" id="new-op-qty" value="25" min="1" step="1" /></div>
+          <div class="field" style="flex:1"><label>Cliente / Destino</label><input type="text" id="new-op-client" placeholder="Ej. Cliente Corporativo" /></div>
+          <button class="btn btn-blue" onclick="addOrder()">+ Valorizar Orden</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">4.3 Cuadre de Absorción Mensual Total</div>
+            <div class="card-subtitle">Verificación de ingeniería: el 100% del CIF mensual de planta debe quedar absorbido por los productos.</div>
+          </div>
+        </div>
+        <div class="table-wrap"><table id="tbl-absorption"></table></div>
+      </div>
+
+      <div class="step-footer">
+        <button class="btn btn-outline" onclick="switchModule('m3')">← Módulo 3: Tasas Horarias</button>
+        <button class="btn btn-primary" onclick="switchModule('m5')">Continuar al Módulo 5 (Pitch) →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MÓDULO 5 ==================== -->
+  <section id="m5" class="module-panel">
+    <div id="gate-m5"></div>
+    <div id="content-m5">
+      <div id="kpi-m5" class="kpi-grid"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">5.1 Simulador Prospectivo "What-If" (Análisis de Escenarios)</div>
+            <div class="card-subtitle">Evalúa en vivo el impacto de mejorar eficiencia, reducir CIF o enfrentar alzas en materia prima.</div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="resetWhatIf()">↺ Restablecer Escenario Base</button>
+        </div>
+        <div class="grid-3" style="margin-bottom:14px;">
+          <div class="slider-box">
+            <div class="slider-header"><span>Ajuste Eficiencia Global (pts %)</span><span id="wi-eff-val" class="badge badge-blue">0 pts</span></div>
+            <input type="range" id="wi-eff" min="-25" max="20" step="1" value="0" oninput="renderWhatIf()" />
+            <div style="font-size:11px;color:var(--text-light);margin-top:4px;">Suma o resta puntos porcentuales a cada proceso (ej. +5 pts)</div>
+          </div>
+          <div class="slider-box">
+            <div class="slider-header"><span>Variación CIF Planta (%)</span><span id="wi-cif-val" class="badge badge-amber">0%</span></div>
+            <input type="range" id="wi-cif" min="-25" max="25" step="1" value="0" oninput="renderWhatIf()" />
+            <div style="font-size:11px;color:var(--text-light);margin-top:4px;">Simula ahorro energético o incremento de costos fijos</div>
+          </div>
+          <div class="slider-box">
+            <div class="slider-header"><span>Variación Precio MPD (%)</span><span id="wi-mpd-val" class="badge badge-purple">0%</span></div>
+            <input type="range" id="wi-mpd" min="-20" max="20" step="1" value="0" oninput="renderWhatIf()" />
+            <div style="font-size:11px;color:var(--text-light);margin-top:4px;">Simula negociación con proveedores o inflación</div>
+          </div>
+        </div>
+        <div class="table-wrap"><table id="tbl-whatif"></table></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">5.2 Comparativa de Tasas Horarias (HH / HM)</div>
+              <div class="card-subtitle">Procesos ordenados por costo horario para detectar cuellos de botella financieros.</div>
+            </div>
+          </div>
+          <div id="chart-rates"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">5.3 Estructura Holística de Costo Unitario</div>
+              <div class="card-subtitle">Composición por unidad de venta: MPD vs. MOD vs. CIF.</div>
+            </div>
+          </div>
+          <div id="chart-cost-mix"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">5.4 Diagnóstico Automático de Ingeniería Industrial</div>
+            <div class="card-subtitle">Alertas financieras y oportunidades de mejora calculadas dinámicamente para la empresa ingresada.</div>
+          </div>
+        </div>
+        <div id="insights-box"></div>
+      </div>
+
+      <div class="step-footer">
+        <button class="btn btn-outline" onclick="switchModule('m4')">← Módulo 4: Costeo Holístico</button>
+        <button class="btn btn-primary" onclick="window.print()">🖨️ Exportar Reporte Completo (PDF)</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div><strong>SICI-UPC</strong> · Simulador Inteligente de Costeo Holístico Industrial (Versión Universal) · Curso: Costeo de Operaciones (1AIN0444)</div>
+  <div id="ftr-team">Ingeniería Industrial — UPC</div>
+</footer>
+
+<script>
+const STORAGE_KEY = 'SICI_UPC_UNIVERSAL_V3_STATE';
+
+// ===================== STATE FACTORIES =====================
+function createBlankState() {
+  return {
+    meta: {
+      name: '',
+      sector: '',
+      currency: 'S/',
+      igvPct: 18,
+      timeUnit: 'min',     // 'min' | 'hr'
+      modMode: 'global',   // 'global' | 'per_process'
+      team: ''
+    },
+    auxProcs: [],
+    prodProcs: [],
+    products: [],
+    materials: [],
+    modGlobal: { salary: 1423, benefitsPct: 52.76, monthlyHours: 208 },
+    te: {},
+    cifItems: [],
+    drivers: {},
+    orders: [],
+    selectedProdM4: ''
+  };
+}
+
+function createDulceBocadoState() {
+  return {
+    meta: {
+      name: 'Dulce Bocado',
+      sector: 'Repostería y Postres Tradicionales',
+      currency: 'S/',
+      igvPct: 18,
+      timeUnit: 'min',
+      modMode: 'global',
+      team: 'Grupo N° 8 (Apaza, Chunga, Florido, Huacachino, Jurado) · Docente: Jorge Enrique Castillo Cueva'
+    },
+    auxProcs: [
+      { id: 'aux_mant', name: 'Mantenimiento y servicios generales', driverName: 'Base A: m2' },
+      { id: 'aux_ener', name: 'Gestión de energía y suministros',    driverName: 'Base B: kWh' },
+      { id: 'aux_cc',   name: 'Control de calidad',                  driverName: 'Base C: Horas de inspección' }
+    ],
+    prodProcs: [
+      { id: 'pp_prep', name: 'Preparación y mezclado', basis: 'HH', eff: 100, modSalary: 1423, modBenefitsPct: 52.76, modMonthlyHours: 208 },
+      { id: 'pp_horn', name: 'Horneado',               basis: 'HM', eff: 100, modSalary: 1423, modBenefitsPct: 52.76, modMonthlyHours: 208 },
+      { id: 'pp_ref',  name: 'Refrigerado',            basis: 'HM', eff: 100, modSalary: 1423, modBenefitsPct: 52.76, modMonthlyHours: 208 },
+      { id: 'pp_acab', name: 'Acabado y empaquetado',  basis: 'HH', eff: 100, modSalary: 1423, modBenefitsPct: 52.76, modMonthlyHours: 208 }
+    ],
+    products: [
+      { id: 'pr_keke',    name: 'Keke de vainilla', costUnit: 'Molde', yieldQty: 10, yieldLabel: 'Porción', vol: 470.75 },
+      { id: 'pr_carlota', name: 'Carlota de limón', costUnit: 'Molde', yieldQty: 6,  yieldLabel: 'Porción', vol: 419.34 },
+      { id: 'pr_crema',   name: 'Crema volteada',   costUnit: 'Molde', yieldQty: 10, yieldLabel: 'Porción', vol: 258.43 }
+    ],
+    materials: [
+      { id: 'm1',  prod: 'pr_keke', proc: 'pp_prep', name: 'Harina sin preparar', unit: 'kg',  qty: 0.25,  price: 4.24,    hasIgv: false },
+      { id: 'm2',  prod: 'pr_keke', proc: 'pp_prep', name: 'Azúcar blanca',       unit: 'kg',  qty: 0.30,  price: 5.00,    hasIgv: false },
+      { id: 'm3',  prod: 'pr_keke', proc: 'pp_prep', name: 'Sal',                 unit: 'kg',  qty: 0.003, price: 2.20,    hasIgv: false },
+      { id: 'm4',  prod: 'pr_keke', proc: 'pp_prep', name: 'Huevos',              unit: 'Und', qty: 4,     price: 0.635,   hasIgv: false },
+      { id: 'm5',  prod: 'pr_keke', proc: 'pp_prep', name: 'Mantequilla',         unit: 'kg',  qty: 0.115, price: 42.37,   hasIgv: false },
+      { id: 'm6',  prod: 'pr_keke', proc: 'pp_prep', name: 'Polvo de hornear',    unit: 'g',   qty: 20,    price: 0.06,    hasIgv: false },
+      { id: 'm7',  prod: 'pr_keke', proc: 'pp_prep', name: 'Leche entera',        unit: 'l',   qty: 0.24,  price: 5.25,    hasIgv: false },
+      { id: 'm8',  prod: 'pr_keke', proc: 'pp_prep', name: 'Esencia de vainilla', unit: 'ml',  qty: 10,    price: 0.119,   hasIgv: false },
+      { id: 'm9',  prod: 'pr_keke', proc: 'pp_acab', name: 'Etiqueta y empaque',  unit: 'Und', qty: 10,    price: 0.18,    hasIgv: false },
+
+      { id: 'm10', prod: 'pr_carlota', proc: 'pp_prep', name: 'Leche evaporada',    unit: 'Und', qty: 1, price: 3.39, hasIgv: false },
+      { id: 'm11', prod: 'pr_carlota', proc: 'pp_prep', name: 'Leche condensada',   unit: 'Und', qty: 1, price: 4.24, hasIgv: false },
+      { id: 'm12', prod: 'pr_carlota', proc: 'pp_prep', name: 'Galleta vainilla',   unit: 'paq', qty: 1, price: 1.69, hasIgv: false },
+      { id: 'm13', prod: 'pr_carlota', proc: 'pp_prep', name: 'Limón',              unit: 'Und', qty: 6, price: 0.17, hasIgv: false },
+      { id: 'm14', prod: 'pr_carlota', proc: 'pp_acab', name: 'Etiqueta y empaque', unit: 'Und', qty: 6, price: 0.28, hasIgv: false },
+
+      { id: 'm15', prod: 'pr_crema', proc: 'pp_prep', name: 'Leche evaporada',    unit: 'Und', qty: 1,   price: 3.39,    hasIgv: false },
+      { id: 'm16', prod: 'pr_crema', proc: 'pp_prep', name: 'Leche condensada',   unit: 'Und', qty: 1,   price: 5.25,    hasIgv: false },
+      { id: 'm17', prod: 'pr_crema', proc: 'pp_prep', name: 'Huevos',             unit: 'Und', qty: 8,   price: 0.95375, hasIgv: false },
+      { id: 'm18', prod: 'pr_crema', proc: 'pp_prep', name: 'Esencia de vainilla',unit: 'Und', qty: 1,   price: 0.42,    hasIgv: false },
+      { id: 'm19', prod: 'pr_crema', proc: 'pp_prep', name: 'Azúcar blanca',      unit: 'kg',  qty: 0.2, price: 4.49,    hasIgv: false },
+      { id: 'm20', prod: 'pr_crema', proc: 'pp_acab', name: 'Etiqueta y empaque', unit: 'Und', qty: 10,  price: 0.28,    hasIgv: false }
+    ],
+    modGlobal: { salary: 1423, benefitsPct: 52.76, monthlyHours: 208 },
+    te: {
+      pr_keke:    { pp_prep: 10.48, pp_horn: 71.68,  pp_ref: 16.80, pp_acab: 6.27 },
+      pr_carlota: { pp_prep: 18.47, pp_horn: 0.00,   pp_ref: 67.20, pp_acab: 2.93 },
+      pr_crema:   { pp_prep: 21.63, pp_horn: 100.80, pp_ref: 18.70, pp_acab: 2.62 }
+    },
+    cifItems: [
+      { id: 'c1',  name: 'Alquiler del local de planta (120 m²)',             amount: 3540.00, hasIgv: true,  alloc: { aux_mant:100 } },
+      { id: 'c2',  name: 'Energía eléctrica',                                 amount: 1700.00, hasIgv: true,  alloc: { aux_ener:100 } },
+      { id: 'c3',  name: 'Gas',                                               amount: 974.56,  hasIgv: false, alloc: { pp_horn:100 } },
+      { id: 'c4',  name: 'Agua',                                              amount: 650.00,  hasIgv: true,  alloc: { aux_mant:100 } },
+      { id: 'c5',  name: 'Mantenimiento de equipos (materiales y servicios)', amount: 850.00,  hasIgv: true,  alloc: { aux_mant:100 } },
+      { id: 'c6',  name: 'Depreciación de equipos',                           amount: 338.98,  hasIgv: false, alloc: { aux_mant:100 } },
+      { id: 'c7',  name: 'Materiales de proceso (papel manteca, desmoldante)',amount: 250.00,  hasIgv: true,  alloc: { aux_mant:100 } },
+      { id: 'c8',  name: 'EPP e indumentaria (gorros, guantes, mandiles)',    amount: 200.00,  hasIgv: true,  alloc: { aux_mant:100 } },
+      { id: 'c9',  name: 'Materiales de limpieza y desinfección',             amount: 150.00,  hasIgv: true,  alloc: { aux_mant:100 } },
+      { id: 'c10', name: 'MOI - Personal de limpieza',                        amount: 2066.84, hasIgv: false, alloc: { aux_mant:100 } },
+      { id: 'c11', name: 'MOI - Supervisor de control de calidad',            amount: 2520.54, hasIgv: false, alloc: { aux_cc:100 } }
+    ],
+    drivers: {
+      aux_mant: { pp_prep: 32,  pp_horn: 35,  pp_ref: 18,  pp_acab: 15  },
+      aux_ener: { pp_prep: 280, pp_horn: 560, pp_ref: 350, pp_acab: 160 },
+      aux_cc:   { pp_prep: 35,  pp_horn: 40,  pp_ref: 25,  pp_acab: 20  }
+    },
+    orders: [
+      { id: 'op1', code: 'Orden 001', prod: 'pr_keke',    qty: 50, client: 'Minimarkets Aliados' },
+      { id: 'op2', code: 'Orden 002', prod: 'pr_carlota', qty: 35, client: 'Cafeterías Lima Centro' },
+      { id: 'op3', code: 'Orden 003', prod: 'pr_crema',   qty: 74, client: 'Pedidos Directos Redes' }
+    ],
+    selectedProdM4: 'pr_keke'
+  };
+}
+
+let state = loadSavedState();
+
+function loadSavedState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return createBlankState();
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function uid(prefix) {
+  return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+// ===================== VALIDATION & CALCULATION ENGINE =====================
+function validateState() {
+  const errs = { m0: [], m1: [], m2: [], m3: [] };
+  if (!state.meta.name.trim()) errs.m0.push('Ingresa el Nombre de la Empresa en el Paso 0.1.');
+  if (!state.meta.currency.trim()) errs.m0.push('Define un símbolo de moneda (ej. S/, $, USD).');
+  if (state.prodProcs.length === 0) errs.m0.push('Agrega al menos 1 Proceso Productivo / Operativo en el Paso 0.3.');
+  if (state.products.length === 0) errs.m0.push('Agrega al menos 1 Producto o Servicio Patrón en el Paso 0.4.');
+  state.products.forEach(p => {
+    if (!p.name.trim()) errs.m0.push('Todos los productos deben tener un nombre.');
+    if (Number(p.vol) <= 0) errs.m0.push(`El producto "${p.name || 'sin nombre'}" debe tener un volumen mensual mayor a 0.`);
+    if (Number(p.yieldQty) < 1) errs.m0.push(`El producto "${p.name || 'sin nombre'}" debe tener al menos 1 unidad de venta por unidad de costeo.`);
+  });
+
+  // M1 validations
+  const allProcs = [...state.auxProcs, ...state.prodProcs];
+  if (state.cifItems.length === 0) {
+    errs.m1.push('Registra al menos 1 concepto de Costo Indirecto de Fabricación (CIF) en el Módulo 1.3.');
+  } else {
+    state.cifItems.forEach(c => {
+      const sumPct = allProcs.reduce((acc, p) => acc + Number(c.alloc?.[p.id] || 0), 0);
+      if (Math.abs(sumPct - 100) > 0.05) {
+        errs.m1.push(`El CIF "${c.name || 'sin nombre'}" suma ${sumPct.toFixed(1)}% en Distribución Primaria (debe sumar exactamente 100%).`);
+      }
+    });
+  }
+  if (state.meta.modMode === 'global') {
+    if (Number(state.modGlobal.monthlyHours) <= 0) errs.m1.push('Las horas efectivas mensuales de MOD deben ser mayores a 0.');
+  } else {
+    state.prodProcs.forEach(pp => {
+      if (Number(pp.modMonthlyHours) <= 0) errs.m1.push(`Las horas mensuales MOD del proceso "${pp.name}" deben ser mayores a 0.`);
+    });
+  }
+
+  // M2 validations (Drivers for aux processes with CIF > 0)
+  state.auxProcs.forEach(aux => {
+    const sumDrv = state.prodProcs.reduce((acc, pp) => acc + Number(state.drivers?.[aux.id]?.[pp.id] || 0), 0);
+    if (sumDrv <= 0) {
+      errs.m2.push(`El proceso auxiliar "${aux.name}" tiene Cost Drivers en 0. Ingresa valores mayores a 0 en el Módulo 2.1.`);
+    }
+  });
+
+  // M3 validations (Real times > 0 where CIF > 0)
+  let totalTePlant = 0;
+  state.products.forEach(pr => {
+    state.prodProcs.forEach(pp => {
+      totalTePlant += Number(state.te?.[pr.id]?.[pp.id] || 0);
+    });
+  });
+  if (state.products.length > 0 && state.prodProcs.length > 0 && totalTePlant <= 0) {
+    errs.m3.push('Ingresa los Tiempos Estándar (TE) en el Módulo 1.2 para poder calcular las Tasas Horarias.');
+  }
+  state.prodProcs.forEach(pp => {
+    if (Number(pp.eff) <= 0) errs.m3.push(`La eficiencia del proceso "${pp.name}" debe ser mayor a 0%.`);
+  });
+
+  return {
+    errs,
+    m0Ok: errs.m0.length === 0,
+    m1Ok: errs.m0.length === 0 && errs.m1.length === 0,
+    m2Ok: errs.m0.length === 0 && errs.m1.length === 0 && errs.m2.length === 0,
+    m3Ok: errs.m0.length === 0 && errs.m1.length === 0 && errs.m2.length === 0 && errs.m3.length === 0
+  };
+}
+
+function computeModel(effDeltaPts = 0, cifMult = 1.0, mpdMult = 1.0) {
+  const igvDiv = 1 + (Number(state.meta.igvPct || 0) / 100);
+  const isMin = state.meta.timeUnit === 'min';
+  const allProcs = [...state.auxProcs, ...state.prodProcs];
+
+  // MOD hourly rate per productive process
+  const modRateHrByProc = {};
+  const globalCostMo = Number(state.modGlobal.salary || 0) * (1 + Number(state.modGlobal.benefitsPct || 0) / 100);
+  const globalHrRate = Number(state.modGlobal.monthlyHours || 1) > 0 ? globalCostMo / Number(state.modGlobal.monthlyHours) : 0;
+
+  state.prodProcs.forEach(pp => {
+    if (state.meta.modMode === 'global') {
+      modRateHrByProc[pp.id] = globalHrRate;
+    } else {
+      const cMo = Number(pp.modSalary || 0) * (1 + Number(pp.modBenefitsPct || 0) / 100);
+      modRateHrByProc[pp.id] = Number(pp.modMonthlyHours || 1) > 0 ? cMo / Number(pp.modMonthlyHours) : 0;
+    }
+  });
+
+  // 1. MPD
+  const mpdByProdProc = {};
+  const mpdByProdTotal = {};
+  state.products.forEach(pr => {
+    mpdByProdProc[pr.id] = {};
+    state.prodProcs.forEach(pp => mpdByProdProc[pr.id][pp.id] = 0);
+    mpdByProdTotal[pr.id] = 0;
+  });
+  state.materials.forEach(mat => {
+    if (!mpdByProdProc[mat.prod] || mpdByProdProc[mat.prod][mat.proc] === undefined) return;
+    const unitNet = mat.hasIgv ? (Number(mat.price || 0) / igvDiv) : Number(mat.price || 0);
+    const sub = Number(mat.qty || 0) * unitNet * mpdMult;
+    mpdByProdProc[mat.prod][mat.proc] += sub;
+    mpdByProdTotal[mat.prod] += sub;
+  });
+
+  // 2. Primary CIF
+  const primByProc = {};
+  allProcs.forEach(p => primByProc[p.id] = 0);
+  let totalCifPlant = 0;
+  const cifRowsCalc = state.cifItems.map(item => {
+    const net = (item.hasIgv ? (Number(item.amount || 0) / igvDiv) : Number(item.amount || 0)) * cifMult;
+    let rowPct = 0;
+    allProcs.forEach(p => rowPct += Number(item.alloc?.[p.id] || 0));
+    const valid = Math.abs(rowPct - 100) < 0.05;
+    allProcs.forEach(p => {
+      primByProc[p.id] += net * (Number(item.alloc?.[p.id] || 0) / 100);
+    });
+    totalCifPlant += net;
+    return { ...item, net, rowPct, valid };
+  });
+
+  // 3. Secondary CIF (Direct Method)
+  const transfers = {};
+  const secByProdProc = {};
+  state.prodProcs.forEach(pp => secByProdProc[pp.id] = primByProc[pp.id] || 0);
+  const auxEndingBalance = {};
+
+  state.auxProcs.forEach(aux => {
+    const drv = state.drivers[aux.id] || {};
+    const sumDrv = state.prodProcs.reduce((acc, pp) => acc + Number(drv[pp.id] || 0), 0);
+    transfers[aux.id] = { sumDrv, factors: {}, amounts: {} };
+    let out = 0;
+    state.prodProcs.forEach(pp => {
+      const f = sumDrv > 0 ? Number(drv[pp.id] || 0) / sumDrv : 0;
+      const amt = (primByProc[aux.id] || 0) * f;
+      transfers[aux.id].factors[pp.id] = f;
+      transfers[aux.id].amounts[pp.id] = amt;
+      secByProdProc[pp.id] += amt;
+      out += amt;
+    });
+    auxEndingBalance[aux.id] = (primByProc[aux.id] || 0) - out;
+  });
+
+  const totalSecProd = state.prodProcs.reduce((acc, pp) => acc + (secByProdProc[pp.id] || 0), 0);
+  const totalAuxEnd = state.auxProcs.reduce((acc, a) => acc + Math.abs(auxEndingBalance[a.id] || 0), 0);
+
+  // 4. Real Times (normalized to HOURS internally) & Hourly Rates
+  const trUnitHr = {};
+  const totTrHrByProc = {};
+  state.prodProcs.forEach(pp => totTrHrByProc[pp.id] = 0);
+
+  state.products.forEach(pr => {
+    trUnitHr[pr.id] = {};
+    state.prodProcs.forEach(pp => {
+      const teRaw = Number(state.te?.[pr.id]?.[pp.id] || 0);
+      const teHr = isMin ? (teRaw / 60) : teRaw;
+      const effPct = Math.max(10, Number(pp.eff || 90) + effDeltaPts);
+      const trHr = teHr / (effPct / 100);
+      trUnitHr[pr.id][pp.id] = trHr;
+      totTrHrByProc[pp.id] += trHr * Number(pr.vol || 0);
+    });
+  });
+
+  const cifRateHr = {};
+  const unabsorbedWarnings = [];
+  state.prodProcs.forEach(pp => {
+    const hrs = totTrHrByProc[pp.id];
+    if (hrs > 0) {
+      cifRateHr[pp.id] = secByProdProc[pp.id] / hrs;
+    } else {
+      cifRateHr[pp.id] = 0;
+      if (secByProdProc[pp.id] > 0.01) {
+        unabsorbedWarnings.push(`El proceso "${pp.name}" tiene CIF asignado (${fmtM(secByProdProc[pp.id])}) pero 0 horas reales.`);
+      }
+    }
+  });
+
+  // 5. Holistic Process Costing
+  const productCosts = {};
+  let totalMonthlyMpd = 0, totalMonthlyMod = 0, totalMonthlyCifAbs = 0;
+
+  state.products.forEach(pr => {
+    let cumCostUnit = 0, sumMpd = 0, sumMod = 0, sumCif = 0;
+    const steps = state.prodProcs.map(pp => {
+      const trHr = trUnitHr[pr.id][pp.id];
+      const mpd = mpdByProdProc[pr.id][pp.id] || 0;
+      const mod = trHr * (modRateHrByProc[pp.id] || 0);
+      const cif = trHr * (cifRateHr[pp.id] || 0);
+      const added = mpd + mod + cif;
+      const prev = cumCostUnit;
+      cumCostUnit += added;
+      sumMpd += mpd; sumMod += mod; sumCif += cif;
+      return {
+        procId: pp.id, procName: pp.name, basis: pp.basis,
+        trHr, trDisplay: isMin ? trHr * 60 : trHr,
+        prev, mpd, mod, cif, added,
+        cumCostUnit,
+        cumSaleUnit: cumCostUnit / Math.max(1, Number(pr.yieldQty || 1)),
+        bypass: (trHr === 0 && mpd === 0)
+      };
+    });
+
+    totalMonthlyMpd += sumMpd * Number(pr.vol || 0);
+    totalMonthlyMod += sumMod * Number(pr.vol || 0);
+    totalMonthlyCifAbs += sumCif * Number(pr.vol || 0);
+
+    const y = Math.max(1, Number(pr.yieldQty || 1));
+    productCosts[pr.id] = {
+      prod: pr, steps,
+      mpdCU: sumMpd, modCU: sumMod, cifCU: sumCif, totalCU: cumCostUnit,
+      mpdSU: sumMpd / y, modSU: sumMod / y, cifSU: sumCif / y, totalSU: cumCostUnit / y
+    };
+  });
+
+  return {
+    igvDiv, isMin, globalHrRate, modRateHrByProc,
+    mpdByProdProc, mpdByProdTotal,
+    cifRowsCalc, primByProc, totalCifPlant,
+    transfers, secByProdProc, auxEndingBalance, totalSecProd, totalAuxEnd,
+    trUnitHr, totTrHrByProc, cifRateHr, unabsorbedWarnings,
+    productCosts, totalMonthlyMpd, totalMonthlyMod, totalMonthlyCifAbs,
+    totalMonthlyPlantCost: totalMonthlyMpd + totalMonthlyMod + totalMonthlyCifAbs
+  };
+}
+
+// ===================== FORMATTERS =====================
+function fmtM(v, d = 2) {
+  const c = state.meta.currency || 'S/';
+  return `${c} ${Number(v || 0).toLocaleString('es-PE', { minimumFractionDigits: d, maximumFractionDigits: d })}`;
+}
+function fmtN(v, d = 2) {
+  return Number(v || 0).toLocaleString('es-PE', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ===================== RENDER ALL =====================
+function renderAll() {
+  saveState();
+  const val = validateState();
+  const m = computeModel();
+  updateHeaderAndDots(val, m);
+  renderStep0(val);
+  renderModule1(val, m);
+  renderModule2(val, m);
+  renderModule3(val, m);
+  renderModule4(val, m);
+  renderModule5(val, m);
+}
+
+function updateHeaderAndDots(val, m) {
+  const compName = state.meta.name.trim() || 'Nueva Empresa (Sin configurar)';
+  document.getElementById('hdr-title').textContent = `SICI-UPC · ${compName}`;
+  document.getElementById('hdr-sub').textContent = `${state.meta.sector || 'Modelo Universal Multi-Empresa'} · Moneda: ${state.meta.currency || 'S/'} · IGV: ${state.meta.igvPct}%`;
+  document.getElementById('ftr-team').textContent = state.meta.team || 'Ingeniería Industrial — UPC';
+
+  const setDot = (id, ok, warn = false) => {
+    const el = document.getElementById(id);
+    el.className = 'dot ' + (ok ? 'dot-ok' : (warn ? 'dot-warn' : 'dot-err'));
+  };
+  setDot('dot-m0', val.m0Ok, !val.m0Ok);
+  setDot('dot-m1', val.m1Ok, !val.m0Ok);
+  setDot('dot-m2', val.m2Ok, !val.m1Ok);
+  setDot('dot-m3', val.m3Ok && m.unabsorbedWarnings.length === 0, !val.m2Ok);
+  setDot('dot-m4', val.m3Ok && m.unabsorbedWarnings.length === 0, !val.m3Ok);
+  setDot('dot-m5', val.m3Ok && m.unabsorbedWarnings.length === 0, !val.m3Ok);
+
+  const pState = document.getElementById('pill-state');
+  if (val.m3Ok && m.unabsorbedWarnings.length === 0) {
+    pState.className = 'status-pill ok';
+    pState.textContent = 'Modelo Validado ✓';
+  } else {
+    pState.className = 'status-pill warn';
+    pState.textContent = val.m0Ok ? 'Faltan datos en módulos' : 'Completa Paso 0';
+  }
+
+  const pAux = document.getElementById('pill-aux');
+  if (!val.m2Ok) { pAux.className = 'status-pill'; pAux.textContent = 'Auxiliares: —'; }
+  else if (m.totalAuxEnd < 0.01) { pAux.className = 'status-pill ok'; pAux.textContent = `Auxiliares: ${fmtM(0)} ✓`; }
+  else { pAux.className = 'status-pill err'; pAux.textContent = `Auxiliares: ${fmtM(m.totalAuxEnd)} ⚠`; }
+
+  const pAbs = document.getElementById('pill-abs');
+  if (!val.m3Ok || m.totalCifPlant <= 0) { pAbs.className = 'status-pill'; pAbs.textContent = 'Absorción: —'; }
+  else {
+    const pct = (m.totalMonthlyCifAbs / m.totalCifPlant) * 100;
+    const ok = Math.abs(m.totalMonthlyCifAbs - m.totalCifPlant) < 0.05;
+    pAbs.className = 'status-pill ' + (ok ? 'ok' : 'err');
+    pAbs.textContent = `Absorción: ${pct.toFixed(1)}% ${ok ? '✓' : '⚠'}`;
+  }
+}
+
+function renderGate(elGateId, elContentId, errors, targetStep, targetLabel) {
+  const gate = document.getElementById(elGateId);
+  const content = document.getElementById(elContentId);
+  if (errors.length > 0) {
+    gate.innerHTML = `<div class="gate-box">
+      <h3>⚠ Validación Requerida antes de calcular este módulo</h3>
+      <ul>${errors.map(e => `<li>${e}</li>`).join('')}</ul>
+      <button class="btn btn-primary" onclick="switchModule('${targetStep}')">Ir a corregir (${targetLabel}) →</button>
+    </div>`;
+    content.style.display = 'none';
+    return false;
+  } else {
+    gate.innerHTML = '';
+    content.style.display = 'block';
+    return true;
+  }
+}
+
+// ===================== STEP 0 RENDER & ACTIONS =====================
+function renderStep0(val) {
+  document.getElementById('cfg-name').value = state.meta.name;
+  document.getElementById('cfg-sector').value = state.meta.sector;
+  document.getElementById('cfg-curr').value = state.meta.currency;
+  document.getElementById('cfg-igv').value = state.meta.igvPct;
+  document.getElementById('cfg-timeunit').value = state.meta.timeUnit;
+  document.getElementById('cfg-modmode').value = state.meta.modMode;
+  document.getElementById('cfg-team').value = state.meta.team;
+
+  const banner = document.getElementById('m0-validation-banner');
+  if (val.m0Ok) {
+    banner.innerHTML = `<div class="alert alert-ok"><strong>Estructura Base Validada ✓:</strong> ${esc(state.meta.name)} cuenta con <strong>${state.auxProcs.length}</strong> proceso(s) auxiliar(es), <strong>${state.prodProcs.length}</strong> proceso(s) productivo(s) y <strong>${state.products.length}</strong> producto(s). Ya puedes cargar datos en el Módulo 1.</div>`;
+  } else {
+    banner.innerHTML = `<div class="alert alert-warn"><strong>Requisitos pendientes para activar los módulos de cálculo:</strong><ul style="margin-top:6px;padding-left:18px;">${val.errs.m0.map(e=>`<li>${e}</li>`).join('')}</ul></div>`;
+  }
+
+  // Aux table
+  document.getElementById('cnt-aux').textContent = `${state.auxProcs.length} proceso(s)`;
+  let hAux = `<thead><tr><th>Proceso Auxiliar / de Apoyo</th><th>Cost Driver (2do Nivel)</th><th class="center">✕</th></tr></thead><tbody>`;
+  if (state.auxProcs.length === 0) {
+    hAux += `<tr><td colspan="3" class="center" style="color:var(--text-light);padding:14px;">Sin procesos auxiliares (opcional). Agrega uno abajo si tu empresa tiene áreas de apoyo.</td></tr>`;
+  } else {
+    state.auxProcs.forEach((a, i) => {
+      hAux += `<tr>
+        <td><input type="text" value="${esc(a.name)}" onchange="state.auxProcs[${i}].name=this.value;renderAll()" /></td>
+        <td><input type="text" value="${esc(a.driverName)}" onchange="state.auxProcs[${i}].driverName=this.value;renderAll()" /></td>
+        <td class="center"><button class="btn btn-danger-ghost" onclick="removeAuxProcess('${a.id}')">✕</button></td>
+      </tr>`;
+    });
+  }
+  document.getElementById('tbl-cfg-aux').innerHTML = hAux + `</tbody>`;
+
+  // Prod procs table
+  document.getElementById('cnt-prodproc').textContent = `${state.prodProcs.length} proceso(s)`;
+  let hPP = `<thead><tr><th class="center">Orden</th><th>Proceso Productivo</th><th class="center">Base</th><th class="num">Efic. (%)</th><th class="center">Acciones</th></tr></thead><tbody>`;
+  if (state.prodProcs.length === 0) {
+    hPP += `<tr><td colspan="5" class="center" style="color:var(--rose);padding:14px;">Agrega al menos 1 proceso productivo / operativo en orden secuencial.</td></tr>`;
+  } else {
+    state.prodProcs.forEach((pp, i) => {
+      hPP += `<tr>
+        <td class="center"><strong>#${i+1}</strong></td>
+        <td><input type="text" value="${esc(pp.name)}" onchange="state.prodProcs[${i}].name=this.value;renderAll()" /></td>
+        <td class="center">
+          <select onchange="state.prodProcs[${i}].basis=this.value;renderAll()">
+            <option value="HH" ${pp.basis==='HH'?'selected':''}>HH</option>
+            <option value="HM" ${pp.basis==='HM'?'selected':''}>HM</option>
+          </select>
+        </td>
+        <td class="num"><input type="number" class="w-sm" min="10" max="150" value="${pp.eff}" onchange="state.prodProcs[${i}].eff=Math.max(10,Number(this.value));renderAll()" /></td>
+        <td class="center" style="white-space:nowrap;">
+          <button class="btn btn-icon" title="Subir" onclick="moveProdProcess(${i},-1)" ${i===0?'disabled':''}>↑</button>
+          <button class="btn btn-icon" title="Bajar" onclick="moveProdProcess(${i},1)" ${i===state.prodProcs.length-1?'disabled':''}>↓</button>
+          <button class="btn btn-danger-ghost" onclick="removeProdProcess('${pp.id}')">✕</button>
+        </td>
+      </tr>`;
+    });
+  }
+  document.getElementById('tbl-cfg-prodproc').innerHTML = hPP + `</tbody>`;
+
+  // Products table
+  document.getElementById('cnt-products').textContent = `${state.products.length} producto(s)`;
+  let hPr = `<thead><tr>
+    <th>Producto / Servicio</th><th>Unidad de Costeo</th><th class="num">Rendimiento (Unid. Venta)</th><th>Etiqueta Venta</th><th class="num">Volumen Mensual (Unid. Costeo)</th><th class="num">Total Unid. Venta/Mes</th><th class="center">✕</th>
+  </tr></thead><tbody>`;
+  if (state.products.length === 0) {
+    hPr += `<tr><td colspan="7" class="center" style="color:var(--rose);padding:14px;">Agrega al menos 1 producto o servicio patrón para iniciar.</td></tr>`;
+  } else {
+    state.products.forEach((p, i) => {
+      hPr += `<tr>
+        <td><input type="text" value="${esc(p.name)}" onchange="state.products[${i}].name=this.value;renderAll()" /></td>
+        <td><input type="text" value="${esc(p.costUnit)}" onchange="state.products[${i}].costUnit=this.value;renderAll()" /></td>
+        <td class="num"><input type="number" class="w-sm" min="1" step="1" value="${p.yieldQty}" onchange="state.products[${i}].yieldQty=Math.max(1,Number(this.value));renderAll()" /></td>
+        <td><input type="text" style="min-width:85px" value="${esc(p.yieldLabel)}" onchange="state.products[${i}].yieldLabel=this.value;renderAll()" /></td>
+        <td class="num"><input type="number" class="w-md" min="0" step="0.01" value="${p.vol}" onchange="state.products[${i}].vol=Math.max(0,Number(this.value));renderAll()" /></td>
+        <td class="num"><strong>${fmtN(p.vol * p.yieldQty, 2)}</strong> ${esc(p.yieldLabel)}</td>
+        <td class="center"><button class="btn btn-danger-ghost" onclick="removeProduct('${p.id}')">✕</button></td>
+      </tr>`;
+    });
+  }
+  document.getElementById('tbl-cfg-products').innerHTML = hPr + `</tbody>`;
+}
+
+function updateCompanyMeta() {
+  state.meta.name = document.getElementById('cfg-name').value;
+  state.meta.sector = document.getElementById('cfg-sector').value;
+  state.meta.currency = document.getElementById('cfg-curr').value || 'S/';
+  state.meta.igvPct = Math.max(0, Number(document.getElementById('cfg-igv').value));
+  state.meta.timeUnit = document.getElementById('cfg-timeunit').value;
+  state.meta.modMode = document.getElementById('cfg-modmode').value;
+  state.meta.team = document.getElementById('cfg-team').value;
+  renderAll();
+}
+
+function addAuxProcess() {
+  const name = document.getElementById('add-aux-name').value.trim();
+  const driverName = document.getElementById('add-aux-driver').value.trim() || 'Base de asignación';
+  if (!name) return alert('Ingresa el nombre del proceso auxiliar.');
+  const id = uid('aux');
+  state.auxProcs.push({ id, name, driverName });
+  state.drivers[id] = {};
+  state.prodProcs.forEach(pp => state.drivers[id][pp.id] = 1);
+  document.getElementById('add-aux-name').value = '';
+  document.getElementById('add-aux-driver').value = '';
+  renderAll();
+}
+
+function removeAuxProcess(id) {
+  state.auxProcs = state.auxProcs.filter(a => a.id !== id);
+  delete state.drivers[id];
+  state.cifItems.forEach(c => { if (c.alloc) delete c.alloc[id]; });
+  renderAll();
+}
+
+function addProdProcess() {
+  const name = document.getElementById('add-pp-name').value.trim();
+  const basis = document.getElementById('add-pp-basis').value;
+  const eff = Math.max(10, Number(document.getElementById('add-pp-eff').value || 90));
+  if (!name) return alert('Ingresa el nombre del proceso productivo.');
+  const id = uid('pp');
+  state.prodProcs.push({
+    id, name, basis, eff,
+    modSalary: state.modGlobal.salary,
+    modBenefitsPct: state.modGlobal.benefitsPct,
+    modMonthlyHours: state.modGlobal.monthlyHours
+  });
+  state.products.forEach(pr => {
+    if (!state.te[pr.id]) state.te[pr.id] = {};
+    state.te[pr.id][id] = 0;
+  });
+  state.auxProcs.forEach(a => {
+    if (!state.drivers[a.id]) state.drivers[a.id] = {};
+    state.drivers[a.id][id] = 1;
+  });
+  document.getElementById('add-pp-name').value = '';
+  renderAll();
+}
+
+function moveProdProcess(idx, dir) {
+  const target = idx + dir;
+  if (target < 0 || target >= state.prodProcs.length) return;
+  const tmp = state.prodProcs[idx];
+  state.prodProcs[idx] = state.prodProcs[target];
+  state.prodProcs[target] = tmp;
+  renderAll();
+}
+
+function removeProdProcess(id) {
+  state.prodProcs = state.prodProcs.filter(p => p.id !== id);
+  state.materials = state.materials.filter(m => m.proc !== id);
+  state.products.forEach(pr => { if (state.te[pr.id]) delete state.te[pr.id][id]; });
+  state.auxProcs.forEach(a => { if (state.drivers[a.id]) delete state.drivers[a.id][id]; });
+  state.cifItems.forEach(c => { if (c.alloc) delete c.alloc[id]; });
+  renderAll();
+}
+
+function addProduct() {
+  const name = document.getElementById('add-pr-name').value.trim();
+  const costUnit = document.getElementById('add-pr-unit').value.trim() || 'Unidad';
+  const yieldQty = Math.max(1, Number(document.getElementById('add-pr-yield').value || 1));
+  const yieldLabel = document.getElementById('add-pr-yieldlabel').value.trim() || 'Unidad';
+  const vol = Math.max(0.01, Number(document.getElementById('add-pr-vol').value || 100));
+  if (!name) return alert('Ingresa el nombre del producto o servicio.');
+  const id = uid('pr');
+  state.products.push({ id, name, costUnit, yieldQty, yieldLabel, vol });
+  state.te[id] = {};
+  state.prodProcs.forEach(pp => state.te[id][pp.id] = 0);
+  if (!state.selectedProdM4) state.selectedProdM4 = id;
+  document.getElementById('add-pr-name').value = '';
+  renderAll();
+}
+
+function removeProduct(id) {
+  state.products = state.products.filter(p => p.id !== id);
+  state.materials = state.materials.filter(m => m.prod !== id);
+  state.orders = state.orders.filter(o => o.prod !== id);
+  delete state.te[id];
+  if (state.selectedProdM4 === id) state.selectedProdM4 = state.products[0]?.id || '';
+  renderAll();
+}
+
+// ===================== MODULE 1 =====================
+function renderModule1(val, m) {
+  if (!renderGate('gate-m1', 'content-m1', val.errs.m0, 'm0', 'Paso 0: Configuración')) return;
+
+  // Populate selects
+  const fMpd = document.getElementById('filter-mpd-prod');
+  const prevF = fMpd.value || 'all';
+  fMpd.innerHTML = `<option value="all">Todos los productos</option>` + state.products.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  fMpd.value = state.products.some(p => p.id === prevF) ? prevF : 'all';
+
+  const optsProd = state.products.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  document.getElementById('new-mpd-prod').innerHTML = optsProd;
+  document.getElementById('new-op-prod').innerHTML = optsProd;
+  document.getElementById('new-mpd-proc').innerHTML = state.prodProcs.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  document.getElementById('new-cif-dest').innerHTML = [...state.auxProcs, ...state.prodProcs].map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+
+  renderMPD();
+  renderMOD(m);
+  renderCIFPrimary(val, m);
+}
+
+function renderMPD() {
+  const igvDiv = 1 + (Number(state.meta.igvPct || 0) / 100);
+  const filter = document.getElementById('filter-mpd-prod').value || 'all';
+  const rows = state.materials.filter(x => filter === 'all' || x.prod === filter);
+  let html = `<thead><tr>
+    <th>Producto</th><th>Proceso</th><th>Material Directo</th><th>Und.</th>
+    <th class="num">Cant./Unid.Costeo</th><th class="num">Precio Ingresado</th><th class="center">¿IGV?</th>
+    <th class="num">Costo Unit. sin IGV</th><th class="num">Subtotal</th><th class="center">✕</th>
+  </tr></thead><tbody>`;
+  let sum = 0;
+  if (rows.length === 0) {
+    html += `<tr><td colspan="10" class="center" style="color:var(--text-light);padding:14px;">No hay materiales registrados aún. Usa el formulario inferior para agregar los insumos directos.</td></tr>`;
+  } else {
+    rows.forEach(mat => {
+      const idx = state.materials.findIndex(x => x.id === mat.id);
+      const pr = state.products.find(p => p.id === mat.prod);
+      const pp = state.prodProcs.find(p => p.id === mat.proc);
+      const net = mat.hasIgv ? mat.price / igvDiv : mat.price;
+      const sub = mat.qty * net;
+      sum += sub;
+      html += `<tr>
+        <td>${esc(pr?.name || '—')}</td>
+        <td><span class="badge badge-blue">${esc(pp?.name || '—')}</span></td>
+        <td><input type="text" value="${esc(mat.name)}" onchange="state.materials[${idx}].name=this.value;saveState()" /></td>
+        <td>${esc(mat.unit)}</td>
+        <td class="num"><input type="number" class="w-sm" step="0.001" min="0" value="${mat.qty}" onchange="state.materials[${idx}].qty=Math.max(0,Number(this.value));renderAll()" /></td>
+        <td class="num"><input type="number" class="w-sm" step="0.001" min="0" value="${mat.price}" onchange="state.materials[${idx}].price=Math.max(0,Number(this.value));renderAll()" /></td>
+        <td class="center"><input type="checkbox" ${mat.hasIgv?'checked':''} onchange="state.materials[${idx}].hasIgv=this.checked;renderAll()" /></td>
+        <td class="num">${fmtM(net, 3)}</td>
+        <td class="num"><strong>${fmtM(sub, 2)}</strong></td>
+        <td class="center"><button class="btn btn-danger-ghost" onclick="deleteMaterial('${mat.id}')">✕</button></td>
+      </tr>`;
+    });
+  }
+  html += `<tr class="total-row"><td colspan="8">TOTAL MPD FILTRADO (SIN IGV)</td><td class="num">${fmtM(sum, 2)}</td><td></td></tr></tbody>`;
+  document.getElementById('tbl-mpd').innerHTML = html;
+}
+
+function addMaterial() {
+  const prod = document.getElementById('new-mpd-prod').value;
+  const proc = document.getElementById('new-mpd-proc').value;
+  const name = document.getElementById('new-mpd-name').value.trim();
+  const unit = document.getElementById('new-mpd-unit').value.trim() || 'Und';
+  const qty = Math.max(0, Number(document.getElementById('new-mpd-qty').value));
+  const price = Math.max(0, Number(document.getElementById('new-mpd-price').value));
+  const hasIgv = document.getElementById('new-mpd-igv').checked;
+  if (!name) return alert('Ingresa el nombre del material.');
+  state.materials.push({ id: uid('mat'), prod, proc, name, unit, qty, price, hasIgv });
+  document.getElementById('new-mpd-name').value = '';
+  renderAll();
+}
+
+function deleteMaterial(id) {
+  state.materials = state.materials.filter(x => x.id !== id);
+  renderAll();
+}
+
+function renderMOD(m) {
+  const isMin = m.isMin;
+  const uLbl = isMin ? 'min' : 'h';
+  document.getElementById('badge-mod-mode').textContent = state.meta.modMode === 'global' ? 'Tasa Global de Planta' : 'Tasa por Proceso';
+  document.getElementById('sub-mod-info').textContent = `Unidad de tiempos configurada: ${isMin ? 'Minutos' : 'Horas'} por unidad de costeo. Cambiable en Paso 0.`;
+
+  const box = document.getElementById('mod-params-container');
+  if (state.meta.modMode === 'global') {
+    box.innerHTML = `<div class="grid-3">
+      <div class="slider-box">
+        <div class="field"><label>Sueldo Bruto Mensual (${esc(state.meta.currency)})</label>
+        <input type="number" class="w-md" step="5" min="0" value="${state.modGlobal.salary}" onchange="state.modGlobal.salary=Math.max(0,Number(this.value));renderAll()" /></div>
+      </div>
+      <div class="slider-box">
+        <div class="field"><label>Cargas y Beneficios Sociales (%)</label>
+        <input type="number" class="w-md" step="0.25" min="0" value="${state.modGlobal.benefitsPct}" onchange="state.modGlobal.benefitsPct=Math.max(0,Number(this.value));renderAll()" /></div>
+      </div>
+      <div class="slider-box">
+        <div class="field"><label>Horas Efectivas / Mes (1 operario)</label>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <input type="number" class="w-md" step="0.5" min="1" value="${Number(state.modGlobal.monthlyHours).toFixed(2)}" onchange="state.modGlobal.monthlyHours=Math.max(1,Number(this.value));renderAll()" />
+          <span class="badge badge-blue">${fmtM(m.globalHrRate, 2)}/h (${fmtM(m.globalHrRate/60, 4)}/min)</span>
+        </div></div>
+      </div>
+    </div>`;
+  } else {
+    let hp = `<div class="table-wrap"><table><thead><tr>
+      <th>Proceso Productivo</th><th class="num">Sueldo Bruto</th><th class="num">Beneficios (%)</th><th class="num">Horas / Mes</th><th class="num">Tasa MOD / Hora</th><th class="num">Tasa MOD / Min</th>
+    </tr></thead><tbody>`;
+    state.prodProcs.forEach((pp, i) => {
+      const rH = m.modRateHrByProc[pp.id];
+      hp += `<tr>
+        <td><strong>${esc(pp.name)}</strong></td>
+        <td class="num"><input type="number" class="w-md" step="10" min="0" value="${pp.modSalary}" onchange="state.prodProcs[${i}].modSalary=Math.max(0,Number(this.value));renderAll()" /></td>
+        <td class="num"><input type="number" class="w-sm" step="0.25" min="0" value="${pp.modBenefitsPct}" onchange="state.prodProcs[${i}].modBenefitsPct=Math.max(0,Number(this.value));renderAll()" /></td>
+        <td class="num"><input type="number" class="w-sm" step="1" min="1" value="${Number(pp.modMonthlyHours).toFixed(2)}" onchange="state.prodProcs[${i}].modMonthlyHours=Math.max(1,Number(this.value));renderAll()" /></td>
+        <td class="num"><strong>${fmtM(rH, 2)}/h</strong></td>
+        <td class="num">${fmtM(rH/60, 4)}/min</td>
+      </tr>`;
+    });
+    box.innerHTML = hp + `</tbody></table></div>`;
+  }
+
+  let hMat = `<thead><tr>
+    <th>Producto (por Unid. Costeo)</th>
+    ${state.prodProcs.map(pp => `<th class="num">${esc(pp.name)}<br><span style="font-weight:500;font-size:10.5px">TE (${uLbl})</span></th>`).join('')}
+    <th class="num">TE Total (${uLbl})</th><th class="num">TR Total (${uLbl})</th><th class="num">MOD / Unid. Costeo</th><th class="num">MOD / Unid. Venta</th>
+  </tr></thead><tbody>`;
+
+  state.products.forEach(pr => {
+    if (!state.te[pr.id]) state.te[pr.id] = {};
+    let teSum = 0, trSum = 0;
+    const pc = m.productCosts[pr.id];
+    hMat += `<tr><td><strong>${esc(pr.name)}</strong> <span style="font-size:11px;color:var(--text-light)">(${esc(pr.costUnit)})</span></td>`;
+    state.prodProcs.forEach(pp => {
+      const teVal = Number(state.te[pr.id][pp.id] || 0);
+      teSum += teVal;
+      trSum += isMin ? (m.trUnitHr[pr.id][pp.id] * 60) : m.trUnitHr[pr.id][pp.id];
+      hMat += `<td class="num"><input type="number" class="w-sm" step="0.01" min="0" value="${teVal}" onchange="state.te['${pr.id}']['${pp.id}']=Math.max(0,Number(this.value));renderAll()" /></td>`;
+    });
+    hMat += `<td class="num">${fmtN(teSum, 2)}</td>
+      <td class="num"><strong>${fmtN(trSum, 2)}</strong></td>
+      <td class="num">${fmtM(pc.modCU)}</td>
+      <td class="num"><span class="badge badge-blue">${fmtM(pc.modSU)}</span></td>
+    </tr>`;
+  });
+  document.getElementById('tbl-mod-matrix').innerHTML = hMat + `</tbody>`;
+}
+
+function renderCIFPrimary(val, m) {
+  const allProcs = [...state.auxProcs, ...state.prodProcs];
+  const bValid = document.getElementById('badge-prim-valid');
+  if (val.errs.m1.length === 0) {
+    bValid.className = 'badge badge-ok';
+    bValid.textContent = 'Distribución Primaria Válida (100%) ✓';
+  } else {
+    bValid.className = 'badge badge-err';
+    bValid.textContent = '⚠ Revisa sumas al 100% o falta de CIF';
+  }
+
+  let html = `<thead><tr>
+    <th>Concepto CIF</th><th class="num">Monto</th><th class="center">IGV</th><th class="num">Neto sin IGV</th>
+    ${state.auxProcs.map(a => `<th class="num" style="background:#fef3c7;">${esc(a.name)} (%)</th>`).join('')}
+    ${state.prodProcs.map(p => `<th class="num" style="background:#dbeafe;">${esc(p.name)} (%)</th>`).join('')}
+    <th class="center">Suma %</th><th class="center">✕</th>
+  </tr></thead><tbody>`;
+
+  if (m.cifRowsCalc.length === 0) {
+    html += `<tr><td colspan="${6 + allProcs.length}" class="center" style="color:var(--rose);padding:14px;">Agrega al menos 1 concepto CIF mensual abajo.</td></tr>`;
+  } else {
+    m.cifRowsCalc.forEach((row, idx) => {
+      html += `<tr>
+        <td><input type="text" value="${esc(row.name)}" onchange="state.cifItems[${idx}].name=this.value;saveState()" /></td>
+        <td class="num"><input type="number" class="w-md" step="0.01" min="0" value="${row.amount}" onchange="state.cifItems[${idx}].amount=Math.max(0,Number(this.value));renderAll()" /></td>
+        <td class="center"><input type="checkbox" ${row.hasIgv?'checked':''} onchange="state.cifItems[${idx}].hasIgv=this.checked;renderAll()" /></td>
+        <td class="num"><strong>${fmtM(row.net)}</strong></td>
+        ${allProcs.map(p => `<td class="num"><input type="number" class="w-sm" step="1" min="0" max="100" value="${Number(row.alloc?.[p.id]||0)}" onchange="if(!state.cifItems[${idx}].alloc)state.cifItems[${idx}].alloc={};state.cifItems[${idx}].alloc['${p.id}']=Math.max(0,Number(this.value));renderAll()" /></td>`).join('')}
+        <td class="center"><span class="badge ${row.valid?'badge-ok':'badge-err'}">${fmtN(row.rowPct,1)}%</span></td>
+        <td class="center"><button class="btn btn-danger-ghost" onclick="deleteCIFItem('${row.id}')">✕</button></td>
+      </tr>`;
+    });
+  }
+  html += `<tr class="total-row">
+    <td colspan="3">TOTAL CIF PRIMARIO (SIN IGV)</td>
+    <td class="num">${fmtM(m.totalCifPlant)}</td>
+    ${allProcs.map(p => `<td class="num">${fmtM(m.primByProc[p.id])}</td>`).join('')}
+    <td class="center">—</td><td></td>
+  </tr></tbody>`;
+  document.getElementById('tbl-cif-primary').innerHTML = html;
+}
+
+function addCIFItem() {
+  const name = document.getElementById('new-cif-name').value.trim();
+  const amount = Math.max(0, Number(document.getElementById('new-cif-amt').value));
+  const hasIgv = document.getElementById('new-cif-igv').checked;
+  const dest = document.getElementById('new-cif-dest').value;
+  if (!name) return alert('Ingresa el concepto CIF.');
+  const alloc = {};
+  if (dest) alloc[dest] = 100;
+  state.cifItems.push({ id: uid('cif'), name, amount, hasIgv, alloc });
+  document.getElementById('new-cif-name').value = '';
+  renderAll();
+}
+
+function deleteCIFItem(id) {
+  state.cifItems = state.cifItems.filter(c => c.id !== id);
+  renderAll();
+}
+
+// ===================== MODULE 2 =====================
+function renderModule2(val, m) {
+  const prevErrs = [...val.errs.m0, ...val.errs.m1];
+  if (!renderGate('gate-m2', 'content-m2', prevErrs, val.m0Ok ? 'm1' : 'm0', val.m0Ok ? 'Módulo 1' : 'Paso 0')) return;
+
+  const alertEl = document.getElementById('alert-m2-valid');
+  if (state.auxProcs.length === 0) {
+    alertEl.className = 'alert alert-info';
+    alertEl.innerHTML = `<strong>Sin Procesos Auxiliares:</strong> Todo el CIF primario (${fmtM(m.totalCifPlant)}) fue asignado directamente a los procesos productivos.`;
+    document.getElementById('card-drivers').style.display = 'none';
+  } else {
+    document.getElementById('card-drivers').style.display = 'block';
+    if (val.errs.m2.length === 0 && m.totalAuxEnd < 0.01) {
+      alertEl.className = 'alert alert-ok';
+      alertEl.innerHTML = `<strong>Validación Cruzada Exitosa (Saldo Cero):</strong> Los ${state.auxProcs.length} proceso(s) auxiliar(es) quedan en <strong>${fmtM(0)}</strong> y el CIF en Producción (${fmtM(m.totalSecProd)}) cuadra exactamente con el CIF de Planta.`;
+    } else {
+      alertEl.className = 'alert alert-err';
+      alertEl.innerHTML = `<strong>Atención:</strong> ${val.errs.m2.join(' ')}`;
+    }
+
+    let hDrv = `<thead><tr>
+      <th>Proceso Auxiliar</th><th>Cost Driver</th><th class="num">CIF Acumulado</th>
+      ${state.prodProcs.map(p => `<th class="num">${esc(p.name)}</th>`).join('')}
+      <th class="num">Total Driver</th>
+    </tr></thead><tbody>`;
+    state.auxProcs.forEach(aux => {
+      if (!state.drivers[aux.id]) state.drivers[aux.id] = {};
+      const tr = m.transfers[aux.id];
+      hDrv += `<tr>
+        <td><strong>${esc(aux.name)}</strong></td>
+        <td><span class="badge badge-amber">${esc(aux.driverName)}</span></td>
+        <td class="num"><strong>${fmtM(m.primByProc[aux.id])}</strong></td>
+        ${state.prodProcs.map(pp => `<td class="num">
+          <input type="number" class="w-sm" min="0" step="0.1" value="${Number(state.drivers[aux.id][pp.id]||0)}" onchange="state.drivers['${aux.id}']['${pp.id}']=Math.max(0,Number(this.value));renderAll()" />
+          <div style="font-size:10.5px;color:var(--text-light)">${(tr.factors[pp.id]*100).toFixed(2)}%</div>
+        </td>`).join('')}
+        <td class="num"><strong>${fmtN(tr.sumDrv, 1)}</strong><div style="font-size:10.5px;color:${tr.sumDrv>0?'var(--emerald)':'var(--rose)'}">${tr.sumDrv>0?'100% ✓':'Debe ser > 0'}</div></td>
+      </tr>`;
+    });
+    document.getElementById('tbl-drivers').innerHTML = hDrv + `</tbody>`;
+  }
+
+  let hSec = `<thead><tr>
+    <th>Concepto / Transferencia</th>
+    ${state.auxProcs.map(a => `<th class="num" style="background:#fef3c7;">${esc(a.name)}</th>`).join('')}
+    ${state.prodProcs.map(p => `<th class="num" style="background:#dbeafe;">${esc(p.name)}</th>`).join('')}
+    <th class="num">Total Planta</th>
+  </tr></thead><tbody>
+  <tr>
+    <td><strong>CIF Distribución Primaria</strong></td>
+    ${state.auxProcs.map(a => `<td class="num">${fmtM(m.primByProc[a.id])}</td>`).join('')}
+    ${state.prodProcs.map(p => `<td class="num">${fmtM(m.primByProc[p.id])}</td>`).join('')}
+    <td class="num"><strong>${fmtM(m.totalCifPlant)}</strong></td>
+  </tr>`;
+
+  state.auxProcs.forEach(aux => {
+    const tr = m.transfers[aux.id];
+    hSec += `<tr>
+      <td>Distribución de ${esc(aux.name)} (${esc(aux.driverName)})</td>
+      ${state.auxProcs.map(a => `<td class="num" style="color:${a.id===aux.id?'var(--rose)':'var(--text-light)'}">${a.id===aux.id ? '-' + fmtM(m.primByProc[aux.id]) : '—'}</td>`).join('')}
+      ${state.prodProcs.map(pp => `<td class="num" style="color:var(--emerald)">+${fmtM(tr.amounts[pp.id])}</td>`).join('')}
+      <td class="num">${fmtM(0)}</td>
+    </tr>`;
+  });
+
+  hSec += `<tr class="highlight-row">
+    <td>SALDO FINAL / CIF EN PRODUCCIÓN</td>
+    ${state.auxProcs.map(a => `<td class="num">${fmtM(m.auxEndingBalance[a.id])} ${Math.abs(m.auxEndingBalance[a.id])<0.01?'✓':'⚠'}</td>`).join('')}
+    ${state.prodProcs.map(pp => `<td class="num">${fmtM(m.secByProdProc[pp.id])}</td>`).join('')}
+    <td class="num">${fmtM(m.totalSecProd)}</td>
+  </tr></tbody>`;
+  document.getElementById('tbl-secondary').innerHTML = hSec;
+}
+
+// ===================== MODULE 3 =====================
+function renderModule3(val, m) {
+  const prevErrs = [...val.errs.m0, ...val.errs.m1, ...val.errs.m2, ...val.errs.m3];
+  const target = !val.m0Ok ? 'm0' : (!val.m1Ok ? 'm1' : (!val.m2Ok ? 'm2' : 'm1'));
+  const targetLbl = !val.m0Ok ? 'Paso 0' : (!val.m1Ok ? 'Módulo 1' : (!val.m2Ok ? 'Módulo 2' : 'Módulo 1.2 (Tiempos)'));
+  if (!renderGate('gate-m3', 'content-m3', prevErrs, target, targetLbl)) return;
+
+  const isMin = m.isMin;
+  let hTime = `<thead><tr>
+    <th>Proceso Productivo</th><th class="center">Eficiencia (%)</th>
+    ${state.products.map(p => `<th class="num">${esc(p.name)}<br><span style="font-weight:500;font-size:10.5px">TR Total (${isMin?'min':'h'})</span></th>`).join('')}
+    ${isMin ? '<th class="num">Total Minutos Reales</th>' : ''}
+    <th class="num">Total Horas Reales</th>
+  </tr></thead><tbody>`;
+
+  let grandHrs = 0;
+  state.prodProcs.forEach((pp, i) => {
+    const hrs = m.totTrHrByProc[pp.id];
+    grandHrs += hrs;
+    hTime += `<tr>
+      <td><strong>${esc(pp.name)}</strong></td>
+      <td class="center"><input type="number" class="w-sm" min="10" max="150" step="1" value="${pp.eff}" onchange="state.prodProcs[${i}].eff=Math.max(10,Number(this.value));renderAll()" /> %</td>
+      ${state.products.map(pr => {
+        const uVal = isMin ? m.trUnitHr[pr.id][pp.id]*60 : m.trUnitHr[pr.id][pp.id];
+        const totVal = uVal * pr.vol;
+        return `<td class="num">${fmtN(totVal, 2)}<div style="font-size:10.5px;color:var(--text-light)">${fmtN(uVal,2)} ${isMin?'min':'h'}/u</div></td>`;
+      }).join('')}
+      ${isMin ? `<td class="num"><strong>${fmtN(hrs * 60, 2)} min</strong></td>` : ''}
+      <td class="num"><span class="badge badge-blue">${fmtN(hrs, 2)} h</span></td>
+    </tr>`;
+  });
+  hTime += `<tr class="total-row">
+    <td colspan="${2 + state.products.length}">TOTAL TIEMPO OPERATIVO DE PLANTA</td>
+    ${isMin ? `<td class="num">${fmtN(grandHrs * 60, 2)} min</td>` : ''}
+    <td class="num">${fmtN(grandHrs, 2)} h</td>
+  </tr></tbody>`;
+  document.getElementById('tbl-real-times').innerHTML = hTime;
+
+  let hRate = `<thead><tr>
+    <th>Proceso Productivo</th><th class="center">Base (HH / HM)</th><th class="num">CIF Total Proceso</th>
+    <th class="num">Horas Reales</th><th class="num">Tasa Horaria</th><th class="num">Equiv. por Minuto</th><th class="num">% del CIF</th>
+  </tr></thead><tbody>`;
+  state.prodProcs.forEach((pp, i) => {
+    const hrs = m.totTrHrByProc[pp.id];
+    const pct = m.totalSecProd > 0 ? (m.secByProdProc[pp.id] / m.totalSecProd) * 100 : 0;
+    hRate += `<tr>
+      <td><strong>${esc(pp.name)}</strong></td>
+      <td class="center">
+        <select onchange="state.prodProcs[${i}].basis=this.value;renderAll()">
+          <option value="HH" ${pp.basis==='HH'?'selected':''}>HH — Horas-Hombre</option>
+          <option value="HM" ${pp.basis==='HM'?'selected':''}>HM — Horas-Máquina</option>
+        </select>
+      </td>
+      <td class="num">${fmtM(m.secByProdProc[pp.id])}</td>
+      <td class="num">${fmtN(hrs, 2)} ${pp.basis}</td>
+      <td class="num"><span class="badge ${pp.basis==='HH'?'badge-purple':'badge-amber'}" style="font-size:12px;padding:4px 10px;">${fmtM(m.cifRateHr[pp.id])} / ${pp.basis}</span></td>
+      <td class="num">${fmtM(m.cifRateHr[pp.id] / 60, 4)} / min</td>
+      <td class="num">${pct.toFixed(1)}%</td>
+    </tr>`;
+  });
+  hRate += `<tr class="total-row">
+    <td colspan="2">TOTAL CIF ASIGNADO</td><td class="num">${fmtM(m.totalSecProd)}</td><td class="num">${fmtN(grandHrs, 2)} h</td>
+    <td class="num">—</td><td class="num">—</td><td class="num">100.0%</td>
+  </tr></tbody>`;
+  document.getElementById('tbl-rates').innerHTML = hRate;
+}
+
+// ===================== MODULE 4 =====================
+function renderModule4(val, m) {
+  const prevErrs = [...val.errs.m0, ...val.errs.m1, ...val.errs.m2, ...val.errs.m3, ...m.unabsorbedWarnings];
+  if (!renderGate('gate-m4', 'content-m4', prevErrs, !val.m0Ok?'m0':(!val.m1Ok?'m1':(!val.m2Ok?'m2':'m3')), 'módulo anterior')) return;
+
+  if (!state.products.some(p => p.id === state.selectedProdM4)) state.selectedProdM4 = state.products[0].id;
+  document.getElementById('prod-selector-m4').innerHTML = state.products.map(p =>
+    `<button class="subtab ${state.selectedProdM4===p.id?'active':''}" onclick="state.selectedProdM4='${p.id}';renderAll()">${esc(p.name)}</button>`
+  ).join('');
+
+  const pc = m.productCosts[state.selectedProdM4];
+  const uLbl = m.isMin ? 'min' : 'h';
+
+  let pipeHtml = '';
+  pc.steps.forEach((st, i) => {
+    pipeHtml += `<div class="pipe-step ${st.bypass?'bypass':''}">
+      <div class="pipe-title">${i+1}. ${esc(st.procName)}</div>
+      <div class="pipe-line"><span>Recibido:</span><span>${fmtM(st.prev)}</span></div>
+      <div class="pipe-line"><span>+ MPD:</span><span>${fmtM(st.mpd)}</span></div>
+      <div class="pipe-line"><span>+ MOD:</span><span>${fmtM(st.mod)}</span></div>
+      <div class="pipe-line"><span>+ CIF (${st.basis}):</span><span>${fmtM(st.cif)}</span></div>
+      <div class="pipe-total"><span>Transferido:</span><span>${fmtM(st.cumCostUnit)}</span></div>
+    </div><div class="pipe-arrow">→</div>`;
+  });
+  pipeHtml += `<div class="pipe-step final">
+    <div class="pipe-title">Almacén Prod. Terminados</div>
+    <div class="pipe-line"><span>Unid. Costeo:</span><span>${esc(pc.prod.costUnit)}</span></div>
+    <div class="pipe-line"><span>Costo / ${esc(pc.prod.costUnit)}:</span><strong>${fmtM(pc.totalCU)}</strong></div>
+    <div class="pipe-total" style="color:var(--emerald);font-size:13.5px;"><span>Costo / ${esc(pc.prod.yieldLabel)}:</span><span>${fmtM(pc.totalSU)}</span></div>
+  </div>`;
+  document.getElementById('pipeline-m4').innerHTML = pipeHtml;
+
+  let hProc = `<thead><tr>
+    <th>Elemento de Costo (por ${esc(pc.prod.costUnit)} = ${pc.prod.yieldQty} ${esc(pc.prod.yieldLabel)})</th>
+    ${pc.steps.map(s => `<th class="num">${esc(s.procName)}<br><span style="font-weight:500;font-size:10.5px">${fmtN(s.trDisplay,2)} ${uLbl} (${s.basis})</span></th>`).join('')}
+    <th class="num">Total Acumulado</th>
+  </tr></thead><tbody>
+    <tr><td>Costo Recibido del Proceso Anterior</td>${pc.steps.map(s=>`<td class="num">${fmtM(s.prev)}</td>`).join('')}<td class="num">—</td></tr>
+    <tr><td>Materia Prima Directa (MPD sin IGV)</td>${pc.steps.map(s=>`<td class="num">${fmtM(s.mpd)}</td>`).join('')}<td class="num"><strong>${fmtM(pc.mpdCU)}</strong></td></tr>
+    <tr><td>Mano de Obra Directa (MOD)</td>${pc.steps.map(s=>`<td class="num">${fmtM(s.mod)}</td>`).join('')}<td class="num"><strong>${fmtM(pc.modCU)}</strong></td></tr>
+    <tr><td>CIF Absorbido (incluye Auxiliares)</td>${pc.steps.map(s=>`<td class="num">${fmtM(s.cif)}</td>`).join('')}<td class="num"><strong>${fmtM(pc.cifCU)}</strong></td></tr>
+    <tr class="total-row"><td>Costo Holístico Agregado en Proceso</td>${pc.steps.map(s=>`<td class="num">${fmtM(s.added)}</td>`).join('')}<td class="num">${fmtM(pc.totalCU)}</td></tr>
+    <tr class="total-row"><td>Costo Transferido Acumulado / ${esc(pc.prod.costUnit)}</td>${pc.steps.map(s=>`<td class="num">${fmtM(s.cumCostUnit)}</td>`).join('')}<td class="num">${fmtM(pc.totalCU)}</td></tr>
+    <tr class="highlight-row"><td>Costo Unitario Acumulado / ${esc(pc.prod.yieldLabel)}</td>${pc.steps.map(s=>`<td class="num">${fmtM(s.cumSaleUnit)}</td>`).join('')}<td class="num">${fmtM(pc.totalSU)}</td></tr>
+  </tbody>`;
+  document.getElementById('tbl-process-costing').innerHTML = hProc;
+
+  // Orders
+  const marginPct = Math.max(0, Number(document.getElementById('inp-margin').value || 40));
+  let hOrd = `<thead><tr>
+    <th>Orden</th><th>Producto</th><th>Cliente</th><th class="num">Unid. Costeo</th><th class="num">Unid. Venta</th>
+    <th class="num">MPD</th><th class="num">MOD</th><th class="num">CIF</th><th class="num">Costo Total OP</th>
+    <th class="num">Costo Unit.</th><th class="num">Precio (+${marginPct}%)</th><th class="center">✕</th>
+  </tr></thead><tbody>`;
+  let sumOP = 0;
+  if (state.orders.length === 0) {
+    hOrd += `<tr><td colspan="12" class="center" style="color:var(--text-light);padding:14px;">Sin órdenes registradas. Usa el formulario inferior para valorizar una Orden de Producción.</td></tr>`;
+  } else {
+    state.orders.forEach((op, idx) => {
+      const pCost = m.productCosts[op.prod];
+      if (!pCost) return;
+      const suQty = op.qty * pCost.prod.yieldQty;
+      const mpdT = op.qty * pCost.mpdCU, modT = op.qty * pCost.modCU, cifT = op.qty * pCost.cifCU;
+      const totT = mpdT + modT + cifT;
+      sumOP += totT;
+      hOrd += `<tr>
+        <td><strong>${esc(op.code)}</strong></td>
+        <td>${esc(pCost.prod.name)}</td>
+        <td>${esc(op.client)}</td>
+        <td class="num"><input type="number" class="w-sm" min="1" step="1" value="${op.qty}" onchange="state.orders[${idx}].qty=Math.max(1,Number(this.value));renderAll()" /></td>
+        <td class="num">${fmtN(suQty, 0)}</td>
+        <td class="num">${fmtM(mpdT)}</td><td class="num">${fmtM(modT)}</td><td class="num">${fmtM(cifT)}</td>
+        <td class="num"><strong>${fmtM(totT)}</strong></td>
+        <td class="num"><span class="badge badge-ok">${fmtM(pCost.totalSU)}</span></td>
+        <td class="num"><strong>${fmtM(pCost.totalSU * (1 + marginPct/100))}</strong></td>
+        <td class="center"><button class="btn btn-danger-ghost" onclick="deleteOrder('${op.id}')">✕</button></td>
+      </tr>`;
+    });
+  }
+  hOrd += `<tr class="total-row"><td colspan="8">VALORIZACIÓN TOTAL DE ÓRDENES</td><td class="num">${fmtM(sumOP)}</td><td colspan="3"></td></tr></tbody>`;
+  document.getElementById('tbl-orders').innerHTML = hOrd;
+
+  // Absorption
+  let hAbs = `<thead><tr>
+    <th>Producto</th><th class="num">Volumen Mensual</th><th class="num">MPD Mensual</th><th class="num">MOD Mensual</th><th class="num">CIF Absorbido</th><th class="num">Costo Total Mensual</th>
+  </tr></thead><tbody>`;
+  state.products.forEach(p => {
+    const pc2 = m.productCosts[p.id];
+    hAbs += `<tr>
+      <td><strong>${esc(p.name)}</strong></td>
+      <td class="num">${fmtN(p.vol, 2)} ${esc(p.costUnit)}</td>
+      <td class="num">${fmtM(pc2.mpdCU * p.vol)}</td>
+      <td class="num">${fmtM(pc2.modCU * p.vol)}</td>
+      <td class="num">${fmtM(pc2.cifCU * p.vol)}</td>
+      <td class="num"><strong>${fmtM(pc2.totalCU * p.vol)}</strong></td>
+    </tr>`;
+  });
+  const diff = m.totalMonthlyCifAbs - m.totalCifPlant;
+  hAbs += `<tr class="highlight-row">
+    <td colspan="2">TOTAL PLANTA MENSUAL (DIF. CIF: ${fmtM(diff)})</td>
+    <td class="num">${fmtM(m.totalMonthlyMpd)}</td><td class="num">${fmtM(m.totalMonthlyMod)}</td>
+    <td class="num">${fmtM(m.totalMonthlyCifAbs)} ${Math.abs(diff)<0.05?'✓':'⚠'}</td>
+    <td class="num">${fmtM(m.totalMonthlyPlantCost)}</td>
+  </tr></tbody>`;
+  document.getElementById('tbl-absorption').innerHTML = hAbs;
+}
+
+function addOrder() {
+  const code = document.getElementById('new-op-code').value.trim() || `OP-00${state.orders.length + 1}`;
+  const prod = document.getElementById('new-op-prod').value;
+  const qty = Math.max(1, Number(document.getElementById('new-op-qty').value));
+  const client = document.getElementById('new-op-client').value.trim() || 'Cliente General';
+  state.orders.push({ id: uid('op'), code, prod, qty, client });
+  document.getElementById('new-op-code').value = `OP-00${state.orders.length + 1}`;
+  document.getElementById('new-op-client').value = '';
+  renderAll();
+}
+
+function deleteOrder(id) {
+  state.orders = state.orders.filter(o => o.id !== id);
+  renderAll();
+}
+
+// ===================== MODULE 5 =====================
+function renderModule5(val, m) {
+  const prevErrs = [...val.errs.m0, ...val.errs.m1, ...val.errs.m2, ...val.errs.m3, ...m.unabsorbedWarnings];
+  if (!renderGate('gate-m5', 'content-m5', prevErrs, !val.m0Ok?'m0':(!val.m1Ok?'m1':(!val.m2Ok?'m2':'m3')), 'módulo anterior')) return;
+
+  let maxRateP = state.prodProcs[0], maxCifP = state.prodProcs[0];
+  state.prodProcs.forEach(p => {
+    if (m.cifRateHr[p.id] > m.cifRateHr[maxRateP.id]) maxRateP = p;
+    if (m.secByProdProc[p.id] > m.secByProdProc[maxCifP.id]) maxCifP = p;
+  });
+
+  document.getElementById('kpi-m5').innerHTML = `
+    <div class="kpi-card red">
+      <div class="kpi-label">Costo Total Mensual Planta</div>
+      <div class="kpi-value">${fmtM(m.totalMonthlyPlantCost)}</div>
+      <div class="kpi-foot">MPD ${fmtM(m.totalMonthlyMpd)} · MOD ${fmtM(m.totalMonthlyMod)} · CIF ${fmtM(m.totalCifPlant)}</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-label">Mayor Tasa Horaria</div>
+      <div class="kpi-value">${fmtM(m.cifRateHr[maxRateP.id])} / ${maxRateP.basis}</div>
+      <div class="kpi-foot">${esc(maxRateP.name)} (${fmtN(m.totTrHrByProc[maxRateP.id],1)} h/mes)</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">Mayor Concentración de CIF</div>
+      <div class="kpi-value">${fmtM(m.secByProdProc[maxCifP.id])}</div>
+      <div class="kpi-foot">${esc(maxCifP.name)} (${m.totalSecProd>0?((m.secByProdProc[maxCifP.id]/m.totalSecProd)*100).toFixed(1):0}% del CIF)</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Productos Costeados</div>
+      <div class="kpi-value">${state.products.length} línea(s)</div>
+      <div class="kpi-foot">${state.products.slice(0,3).map(p=>`${esc(p.name.split(' ')[0])}: ${fmtM(m.productCosts[p.id].totalSU)}`).join(' · ')}</div>
+    </div>
+  `;
+
+  renderWhatIf();
+  renderCharts(m);
+
+  const sim5 = computeModel(5, 1, 1);
+  const ahorro5 = m.totalMonthlyPlantCost - sim5.totalMonthlyPlantCost;
+  document.getElementById('insights-box').innerHTML = `
+    <div class="alert alert-warn">
+      <strong>1. Cuello de Botella Horario (${esc(maxRateP.name)}):</strong> Presenta la tasa más alta de la planta (<strong>${fmtM(m.cifRateHr[maxRateP.id])}/${maxRateP.basis}</strong>) absorbiendo ${fmtM(m.secByProdProc[maxRateP.id])} en ${fmtN(m.totTrHrByProc[maxRateP.id],1)} horas reales al mes. Evalúa reducir costos indirectos ociosos asignados a esta estación o balancear su carga operativa.
+    </div>
+    <div class="alert alert-info">
+      <strong>2. Foco Principal de CIF (${esc(maxCifP.name)}):</strong> Concentra el <strong>${m.totalSecProd>0?((m.secByProdProc[maxCifP.id]/m.totalSecProd)*100).toFixed(1):0}%</strong> del CIF total (${fmtM(m.secByProdProc[maxCifP.id])}). Prioriza proyectos de ahorro energético, mantenimiento preventivo o optimización de lotes en esta área.
+    </div>
+    <div class="alert alert-ok">
+      <strong>3. Potencial de Mejora de Productividad (+5 pts de Eficiencia):</strong> Incrementar la eficiencia en 5 puntos porcentuales en todos los procesos generaría un ahorro estimado de <strong>${fmtM(ahorro5)} / mes</strong> (<strong>${fmtM(ahorro5 * 12)} / año</strong>) por optimización de la Mano de Obra Directa.
+    </div>
+  `;
+}
+
+function renderWhatIf() {
+  const base = computeModel(0, 1, 1);
+  const dEff = Number(document.getElementById('wi-eff').value);
+  const dCif = Number(document.getElementById('wi-cif').value);
+  const dMpd = Number(document.getElementById('wi-mpd').value);
+  document.getElementById('wi-eff-val').textContent = `${dEff > 0 ? '+' : ''}${dEff} pts`;
+  document.getElementById('wi-cif-val').textContent = `${dCif > 0 ? '+' : ''}${dCif}%`;
+  document.getElementById('wi-mpd-val').textContent = `${dMpd > 0 ? '+' : ''}${dMpd}%`;
+
+  const sim = computeModel(dEff, 1 + dCif/100, 1 + dMpd/100);
+  let html = `<thead><tr>
+    <th>Indicador / Producto</th><th class="num">Escenario Base</th><th class="num">Escenario Simulado</th><th class="num">Variación</th><th class="num">Var. (%)</th>
+  </tr></thead><tbody>`;
+  state.products.forEach(p => {
+    const bV = base.productCosts[p.id].totalSU, sV = sim.productCosts[p.id].totalSU;
+    const diff = sV - bV, pct = bV > 0 ? (diff / bV) * 100 : 0;
+    const cls = diff < -0.001 ? 'badge-ok' : (diff > 0.001 ? 'badge-err' : 'badge-blue');
+    html += `<tr>
+      <td><strong>${esc(p.name)}</strong> (por ${esc(p.yieldLabel)})</td>
+      <td class="num">${fmtM(bV)}</td><td class="num"><strong>${fmtM(sV)}</strong></td>
+      <td class="num"><span class="badge ${cls}">${diff>=0?'+':''}${fmtM(diff)}</span></td>
+      <td class="num">${pct>=0?'+':''}${pct.toFixed(2)}%</td>
+    </tr>`;
+  });
+  const tDiff = sim.totalMonthlyPlantCost - base.totalMonthlyPlantCost;
+  const tPct = base.totalMonthlyPlantCost > 0 ? (tDiff / base.totalMonthlyPlantCost) * 100 : 0;
+  const tCls = tDiff < -0.01 ? 'badge-ok' : (tDiff > 0.01 ? 'badge-err' : 'badge-blue');
+  html += `<tr class="total-row">
+    <td>COSTO TOTAL MENSUAL DE PLANTA</td><td class="num">${fmtM(base.totalMonthlyPlantCost)}</td><td class="num">${fmtM(sim.totalMonthlyPlantCost)}</td>
+    <td class="num"><span class="badge ${tCls}">${tDiff>=0?'+':''}${fmtM(tDiff)}</span></td><td class="num">${tPct>=0?'+':''}${tPct.toFixed(2)}%</td>
+  </tr></tbody>`;
+  document.getElementById('tbl-whatif').innerHTML = html;
+}
+
+function resetWhatIf() {
+  document.getElementById('wi-eff').value = 0;
+  document.getElementById('wi-cif').value = 0;
+  document.getElementById('wi-mpd').value = 0;
+  renderWhatIf();
+}
+
+function renderCharts(m) {
+  const palette = ['#2563eb','#d97706','#0891b2','#d91a2a','#7c3aed','#059669'];
+  const sortedProcs = [...state.prodProcs].sort((a,b) => m.cifRateHr[b.id] - m.cifRateHr[a.id]);
+  const maxR = Math.max(...sortedProcs.map(p => m.cifRateHr[p.id]), 1);
+  const h1 = Math.max(120, sortedProcs.length * 46 + 20);
+  let svg1 = `<svg viewBox="0 0 540 ${h1}" style="width:100%;height:auto;display:block;">`;
+  sortedProcs.forEach((p, i) => {
+    const y = 14 + i * 46;
+    const val = m.cifRateHr[p.id];
+    const w = Math.max(6, (val / maxR) * 265);
+    const label = p.name.length > 18 ? p.name.slice(0,17)+'…' : p.name;
+    svg1 += `
+      <text x="4" y="${y+17}" font-size="11.5" font-weight="700" fill="#0f172a">${esc(label)} (${p.basis})</text>
+      <rect x="165" y="${y+3}" width="265" height="22" rx="5" fill="#f1f5f9"/>
+      <rect x="165" y="${y+3}" width="${w}" height="22" rx="5" fill="${palette[i % palette.length]}"/>
+      <text x="${172 + w}" y="${y+18}" font-size="11.5" font-weight="800" fill="#0f172a">${fmtM(val)}/${p.basis}</text>`;
+  });
+  document.getElementById('chart-rates').innerHTML = svg1 + `</svg>`;
+
+  const maxU = Math.max(...state.products.map(p => m.productCosts[p.id].totalSU), 1);
+  const h2 = Math.max(140, state.products.length * 54 + 34);
+  let svg2 = `<svg viewBox="0 0 540 ${h2}" style="width:100%;height:auto;display:block;">
+    <rect x="165" y="4" width="11" height="11" rx="2" fill="#2563eb"/><text x="181" y="13" font-size="11" font-weight="700" fill="#475569">MPD</text>
+    <rect x="235" y="4" width="11" height="11" rx="2" fill="#059669"/><text x="251" y="13" font-size="11" font-weight="700" fill="#475569">MOD</text>
+    <rect x="305" y="4" width="11" height="11" rx="2" fill="#d97706"/><text x="321" y="13" font-size="11" font-weight="700" fill="#475569">CIF</text>`;
+  state.products.forEach((p, i) => {
+    const y = 30 + i * 54;
+    const pc = m.productCosts[p.id];
+    const scale = 270 / maxU;
+    const w1 = pc.mpdSU * scale, w2 = pc.modSU * scale, w3 = pc.cifSU * scale;
+    const label = p.name.length > 20 ? p.name.slice(0,19)+'…' : p.name;
+    svg2 += `
+      <text x="4" y="${y+18}" font-size="11.5" font-weight="700" fill="#0f172a">${esc(label)}</text>
+      <rect x="165" y="${y+3}" width="${w1}" height="22" rx="2" fill="#2563eb"/>
+      <rect x="${165+w1}" y="${y+3}" width="${w2}" height="22" fill="#059669"/>
+      <rect x="${165+w1+w2}" y="${y+3}" width="${w3}" height="22" rx="2" fill="#d97706"/>
+      <text x="${172+w1+w2+w3}" y="${y+18}" font-size="11.5" font-weight="800" fill="#0f172a">${fmtM(pc.totalSU)}</text>
+      <text x="165" y="${y+38}" font-size="10.5" fill="#64748b">MPD ${fmtM(pc.mpdSU)} · MOD ${fmtM(pc.modSU)} · CIF ${fmtM(pc.cifSU)}</text>`;
+  });
+  document.getElementById('chart-cost-mix').innerHTML = svg2 + `</svg>`;
+}
+
+// ===================== NAVIGATION & IMPORT/EXPORT =====================
+function switchModule(modId) {
+  document.querySelectorAll('.module-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.mod-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(modId).classList.add('active');
+  document.querySelector(`.mod-tab[data-mod="${modId}"]`).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function switchSubtab(subId) {
+  document.querySelectorAll('.subpanel').forEach(p => p.style.display = 'none');
+  document.querySelectorAll('#m1 .subtab').forEach(t => t.classList.remove('active'));
+  document.getElementById(subId).style.display = 'block';
+  document.querySelector(`#m1 .subtab[data-sub="${subId}"]`).classList.add('active');
+}
+
+function startBlankCompany() {
+  if (state.products.length > 0 && !confirm('¿Deseas iniciar una empresa completamente en blanco? (Puedes exportar tu empresa actual en JSON antes de continuar).')) return;
+  state = createBlankState();
+  resetWhatIf();
+  switchModule('m0');
+  renderAll();
+}
+
+function loadDulceBocado() {
+  state = createDulceBocadoState();
+  resetWhatIf();
+  renderAll();
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  const slug = (state.meta.name || 'empresa').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  a.href = URL.createObjectURL(blob);
+  a.download = `SICI_UPC_${slug}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function importJSON(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed.meta || !Array.isArray(parsed.prodProcs) || !Array.isArray(parsed.products)) {
+        throw new Error('Estructura JSON no compatible con SICI-UPC.');
+      }
+      state = parsed;
+      resetWhatIf();
+      renderAll();
+      alert(`Empresa "${state.meta.name || 'Importada'}" cargada correctamente.`);
+    } catch (err) {
+      alert('Error al importar JSON: ' + err.message);
+    }
+    ev.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  renderAll();
+});
+</script>
+</body>
+</html>
